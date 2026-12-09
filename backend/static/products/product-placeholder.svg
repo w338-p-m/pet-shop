@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff2dc"/>
+      <stop offset="1" stop-color="#f7c779"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="420" rx="32" fill="url(#bg)"/>
+  <circle cx="320" cy="185" r="92" fill="#ffffff" opacity="0.72"/>
+  <path d="M270 170l22-55 42 36h-128l42-36 22 55z" fill="#76502b"/>
+  <circle cx="320" cy="207" r="56" fill="#76502b"/>
+  <circle cx="296" cy="198" r="8" fill="#ffffff"/>
+  <circle cx="344" cy="198" r="8" fill="#ffffff"/>
+  <path d="M306 222q14 14 28 0" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+  <text x="320" y="345" text-anchor="middle" font-size="30" font-family="Microsoft YaHei, sans-serif" fill="#6b4d2c">宠物商店商品预览</text>
+</svg>

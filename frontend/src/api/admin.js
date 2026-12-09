@@ -63,7 +63,8 @@ export async function deleteProduct(id) {
 // 分类（复用一个接口，后台表单的下拉要用）
 export async function listCategories() {
   const { data } = await request.get('/categories')
-  return data.data
+  // List endpoints share {items,total,page,size}; the admin form needs items.
+  return data.data.items
 }
 
 // ---------------------------------------------------------------------------

@@ -8,8 +8,8 @@ export default defineConfig({
     port: 5175,
     proxy: {
       '/api': {
-        // 现在指向 C 的演示后端（8001）；A 的后端上线后改回 8000
-        target: 'http://127.0.0.1:8001',
+        // A 的用户端和 C 的后台接口已合并到统一的 8000 后端
+        target: 'http://127.0.0.1:8000',
         changeOrigin: true,
       },
     },

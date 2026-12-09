@@ -1,5 +1,17 @@
+# Web API 框架
 fastapi
+
+# FastAPI 开发服务器
 uvicorn[standard]
-sqlalchemy
-python-jose[cryptography]
-bcrypt
+
+# SQLite 数据库访问和 ORM
+sqlalchemy>=2.0,<3
+
+# 从 .env 加载环境变量
+python-dotenv
+
+# 密码哈希
+bcrypt>=4,<6
+
+# JWT 签发和验证
+python-jose[cryptography]>=3.3,<4

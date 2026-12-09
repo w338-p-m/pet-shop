@@ -1,127 +1,208 @@
-"""后台商品接口（C 的第一个真实后端交付物）。
-
-四个接口：
-    GET    /api/admin/products              列表（分页 + 关键词）
-    POST   /api/admin/products              新增
-    PUT    /api/admin/products/{id}          编辑
-    PATCH  /api/admin/products/{id}/status   上架/下架
-    DELETE /api/admin/products/{id}          删除
-
-全部要求 admin 角色：无 token → 401，普通用户 → 403。
-金额单位「分」，字段 snake_case。
-"""
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session, joinedload
 
-from db import Product, get_db
-from schemas import ProductIn, StatusIn, ok
-from security import require_admin
+from database import get_db
+from dependencies import require_admin
+from models import Category as CategoryModel
+from models import Product as ProductModel
+from schemas.admin_product import (
+    AdminProductCreate,
+    AdminProductUpdate,
+    ProductStatusUpdate,
+)
+from schemas.common import ApiResponse, ListData
+from schemas.product import Product
 
-router = APIRouter(prefix="/api/admin/products", tags=["后台-商品"])
+
+router = APIRouter(
+    prefix="/api/admin/products",
+    tags=["后台商品模板"],
+)
 
 
-def _to_dict(p: Product) -> dict:
+def serialize_product(product: ProductModel) -> dict:
+    """Convert a database product into the shared response shape."""
+
     return {
-        "id": p.id,
-        "category_id": p.category_id,
-        "name": p.name,
-        "subtitle": p.subtitle,
-        "price": p.price,
-        "stock": p.stock,
-        "sales": p.sales,
-        "main_image": p.main_image,
-        "description": p.description,
-        "status": p.status,
-        "created_at": p.created_at,
+        "id": product.id,
+        "category_id": product.category_id,
+        "category_name": product.category.name,
+        "name": product.name,
+        "subtitle": product.subtitle,
+        "price": product.price,
+        "stock": product.stock,
+        "sales": product.sales,
+        "main_image": product.main_image,
+        "description": product.description,
+        "status": product.status,
+        "created_at": product.created_at,
     }
 
 
-@router.get("")
-def list_products(
-    page: int = Query(1, ge=1),
-    size: int = Query(10, ge=1, le=100),
-    keyword: str | None = None,
-    status: int | None = None,
+@router.get("", response_model=ApiResponse[ListData[Product]])
+def list_admin_products(
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=10, ge=1, le=100),
+    status: int | None = Query(default=None, ge=0, le=1),
+    keyword: str | None = Query(default=None, max_length=50),
     db: Session = Depends(get_db),
-    _admin: dict = Depends(require_admin),
+    current_admin=Depends(require_admin),
 ):
-    stmt = select(Product)
-    if keyword:
-        stmt = stmt.where(Product.name.like(f"%{keyword}%"))
-    if status is not None:
-        stmt = stmt.where(Product.status == status)
+    """Return all products, including inactive ones, for the admin table."""
 
-    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    rows = db.scalars(
-        stmt.order_by(Product.id.desc()).offset((page - 1) * size).limit(size)
+    conditions = []
+    if status is not None:
+        conditions.append(ProductModel.status == status)
+
+    if keyword:
+        pattern = f"%{keyword.strip()}%"
+        conditions.append(
+            or_(
+                ProductModel.name.ilike(pattern),
+                ProductModel.subtitle.ilike(pattern),
+            )
+        )
+
+    total = db.scalar(
+        select(func.count(ProductModel.id)).where(*conditions),
+    ) or 0
+    products = db.scalars(
+        select(ProductModel)
+        .options(joinedload(ProductModel.category))
+        .where(*conditions)
+        .order_by(ProductModel.id.desc())
+        .offset((page - 1) * size)
+        .limit(size),
     ).all()
 
-    return ok(
-        {
-            "items": [_to_dict(p) for p in rows],
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "items": [serialize_product(product) for product in products],
             "total": total,
             "page": page,
             "size": size,
-        }
-    )
+        },
+    }
 
 
-@router.post("")
-def create_product(
-    body: ProductIn,
+@router.post("", response_model=ApiResponse[Product])
+def create_admin_product(
+    payload: AdminProductCreate,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(require_admin),
+    current_admin=Depends(require_admin),
 ):
-    product = Product(**body.model_dump())
+    """Create one product for the admin form."""
+
+    category = db.get(CategoryModel, payload.category_id)
+    if category is None:
+        raise HTTPException(status_code=422, detail="商品分类不存在")
+
+    product = ProductModel(
+        category_id=payload.category_id,
+        name=payload.name.strip(),
+        subtitle=payload.subtitle,
+        price=payload.price,
+        stock=payload.stock,
+        sales=0,
+        main_image=payload.main_image,
+        description=payload.description,
+        status=payload.status,
+    )
     db.add(product)
     db.commit()
     db.refresh(product)
-    return ok(_to_dict(product), "新增成功")
+    product.category = category
+
+    return {
+        "code": 0,
+        "message": "新增成功",
+        "data": serialize_product(product),
+    }
 
 
-@router.put("/{product_id}")
-def update_product(
-    product_id: int,
-    body: ProductIn,
+@router.put("/{id}", response_model=ApiResponse[Product])
+def update_admin_product(
+    payload: AdminProductUpdate,
+    id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(require_admin),
+    current_admin=Depends(require_admin),
 ):
-    product = db.get(Product, product_id)
+    """Edit all editable product fields from the admin dialog."""
+
+    product = db.get(ProductModel, id)
     if product is None:
-        raise HTTPException(404, "商品不存在")
-    for key, value in body.model_dump().items():
-        setattr(product, key, value)
+        raise HTTPException(status_code=404, detail="商品不存在")
+
+    category = db.get(CategoryModel, payload.category_id)
+    if category is None:
+        raise HTTPException(status_code=422, detail="商品分类不存在")
+
+    product.category_id = payload.category_id
+    product.name = payload.name.strip()
+    product.subtitle = payload.subtitle
+    product.price = payload.price
+    product.stock = payload.stock
+    product.main_image = payload.main_image
+    product.description = payload.description
+    product.status = payload.status
+    product.category = category
     db.commit()
     db.refresh(product)
-    return ok(_to_dict(product), "修改成功")
+
+    return {
+        "code": 0,
+        "message": "修改成功",
+        "data": serialize_product(product),
+    }
 
 
-@router.patch("/{product_id}/status")
-def switch_status(
-    product_id: int,
-    body: StatusIn,
+@router.patch("/{id}/status", response_model=ApiResponse[Product])
+def switch_admin_product_status(
+    payload: ProductStatusUpdate,
+    id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(require_admin),
+    current_admin=Depends(require_admin),
 ):
-    product = db.get(Product, product_id)
+    """Switch a product between active and inactive."""
+
+    product = db.scalar(
+        select(ProductModel)
+        .options(joinedload(ProductModel.category))
+        .where(ProductModel.id == id),
+    )
     if product is None:
-        raise HTTPException(404, "商品不存在")
-    product.status = body.status
+        raise HTTPException(status_code=404, detail="商品不存在")
+
+    product.status = payload.status
     db.commit()
     db.refresh(product)
-    return ok(_to_dict(product), "已上架" if body.status == 1 else "已下架")
+
+    return {
+        "code": 0,
+        "message": "已上架" if payload.status == 1 else "已下架",
+        "data": serialize_product(product),
+    }
 
 
-@router.delete("/{product_id}")
-def delete_product(
-    product_id: int,
+@router.delete("/{id}", response_model=ApiResponse[None])
+def delete_admin_product(
+    id: int,
     db: Session = Depends(get_db),
-    _admin: dict = Depends(require_admin),
+    current_admin=Depends(require_admin),
 ):
-    product = db.get(Product, product_id)
+    """Delete one product."""
+
+    product = db.get(ProductModel, id)
     if product is None:
-        raise HTTPException(404, "商品不存在")
+        raise HTTPException(status_code=404, detail="商品不存在")
+
     db.delete(product)
     db.commit()
-    return ok(None, "已删除")
+    return {
+        "code": 0,
+        "message": "已删除",
+        "data": None,
+    }

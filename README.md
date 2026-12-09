@@ -8,13 +8,14 @@
 
 | 模块 | 状态 | 说明 |
 | --- | --- | --- |
-| 用户端 · 商品列表 | ✅ 已完成 | 分类筛选、关键词搜索、分页（当前为前端 mock 数据） |
-| 用户端 · 登录 / 注册 | ✅ 基础完成 | 前端表单校验 + token 持久化（mock） |
+| 用户端 · 商品列表 | ✅ 后端完成 | 分类筛选、关键词搜索、分页；前端 mock 开关待切换 |
+| 用户端 · 登录 / 注册 | ✅ 后端完成 | SQLite 用户表、bcrypt、JWT；前端 mock 开关待切换 |
 | 用户端 · 商品详情 | 🚧 开发中 | 仅路由占位 |
-| 用户端 · 购物车 / 订单 | ⬜ 待开发 | 计划 12 月中旬 |
+| 用户端 · 购物车 | ✅ 后端基础完成 | 内存购物车，后续迁移 SQLite |
+| 用户端 · 订单 | ⬜ 待开发 | 计划 12 月中旬 |
 | 管理端 · 登录 | ✅ 已完成 | 直连后端，JWT + 角色校验（非 admin 拒绝） |
 | 管理端 · 商品管理 | ✅ 已完成 | 列表、搜索、分类筛选、分页、上下架、删除 |
-| 管理端 · 新增 / 编辑弹窗 | 🚧 开发中 | 接口已就绪 |
+| 管理端 · 新增 / 编辑弹窗 | 🚧 开发中 | 五个后台商品接口已合并到 8000 后端 |
 | 管理端 · 订单 / 用户 / 统计 | ⬜ 占位页 | 计划 12 月中下旬 |
 | 测试 | 🚧 进行中 | 55 条接口断言（Newman），后台接口 25 项自检 |
 
@@ -23,7 +24,7 @@
 | 层 | 选型 |
 | --- | --- |
 | 前端 | Vue 3 + Vite + Vue Router + Pinia + Element Plus + axios |
-| 后端 | Python 3.11 + FastAPI + SQLAlchemy + SQLite |
+| 后端 | Python 3.11+ + FastAPI + SQLAlchemy + SQLite |
 | 鉴权 | JWT（HS256）+ bcrypt 密码哈希，`Authorization: Bearer <token>` |
 | 接口 | REST + JSON，统一响应 `{code, message, data}` |
 | 测试 | Apifox（接口调试）+ Newman（自动化断言） |
@@ -47,14 +48,14 @@ pet-shop/
 │   │       └── Login.vue
 │   ├── package.json
 │   └── vite.config.js
-├── backend/                   # FastAPI 后端
-│   ├── app.py
-│   ├── db.py                  # SQLAlchemy 模型
-│   ├── schemas.py             # 请求体与统一响应
-│   ├── security.py            # JWT / 依赖
-│   ├── routers/
-│   │   └── admin_products.py  # 后台商品接口
-│   └── requirements.txt
+├── backend/                   # 统一 FastAPI 后端
+│   ├── main.py                # 应用入口
+│   ├── app.py                 # 兼容旧启动命令
+│   ├── database.py            # SQLAlchemy 会话
+│   ├── models/                # 分类、商品、用户
+│   ├── schemas/               # Pydantic 请求与响应
+│   ├── routers/               # 认证、商品、购物车、后台商品
+│   └── seed.py                # 初始化数据
 └── docs/
     └── api/
         └── pet-shop-openapi.json   # 接口契约（OpenAPI 3.0）
@@ -90,6 +91,7 @@ uvicorn app:app --reload --port 8000
 | --- | --- | --- | --- |
 | `admin` | `secret123` | admin | 可进入管理端 |
 | `user1` | `pass123` | user | 只能使用用户端，调后台接口返回 403 |
+| `demo` | `123456` | user | 前端演示账号 |
 
 ## 接口约定
 
@@ -99,7 +101,8 @@ uvicorn app:app --reload --port 8000
 4. **金额单位**：`price` 一律用「分」存整数，前端展示时 ÷100
 5. **字段命名**：后端 snake_case（`category_id`），前端在 api 层转 camelCase（`categoryId`）
 
-完整契约见 `docs/api/pet-shop-openapi.json`（可导入 Apifox / Postman）。
+当前统一后端契约见 `backend/API_CONTRACT.md`；运行时完整 OpenAPI
+可通过 <http://127.0.0.1:8000/openapi.json> 导入 Apifox / Postman。
 
 ## 测试
 
@@ -127,8 +130,8 @@ npx newman run docs/api/smoke.postman_collection.json
 
 ## 已知限制
 
-- 用户端商品数据目前来自前端 mock，尚未接入真实接口
-- 管理端的鉴权使用演示版用户表，联调后改为后端统一用户表
+- 用户端商品、详情、登录和注册需要关闭前端 `USE_MOCK` 后连接真实接口
+- 购物车仍使用内存存储，服务重启后恢复初始数据
 - 暂无自动化前端测试
 
 ## License
