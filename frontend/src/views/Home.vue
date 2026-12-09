@@ -80,14 +80,14 @@ onMounted(async () => {
     <p v-else-if="products.length === 0" class="hint">没有找到商品，换个关键词试试</p>
 
     <div v-else class="grid">
-      <div v-for="p in products" :key="p.id" class="card">
+      <RouterLink v-for="p in products" :key="p.id" :to="'/products/' + p.id" class="card">
         <div class="thumb">{{ p.emoji || '🐾' }}</div>
         <div class="info">
           <h3 class="name">{{ p.name }}</h3>
           <span class="tag">{{ catName(p.categoryId) }}</span>
           <p class="price">¥ {{ p.price.toFixed(2) }}</p>
         </div>
-      </div>
+      </RouterLink>
     </div>
 
     <div v-if="!loading && total > 0" class="pager">
@@ -110,7 +110,7 @@ onMounted(async () => {
 .cats button.on { border-color: #2e5c8a; background: #2e5c8a; color: #fff; }
 .hint { padding: 40px 0; text-align: center; color: #999; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.card { overflow: hidden; border: 1px solid #eee; border-radius: 10px; background: #fff; transition: box-shadow 0.2s; }
+.card { display: block; overflow: hidden; border: 1px solid #eee; border-radius: 10px; background: #fff; color: inherit; text-decoration: none; transition: box-shadow 0.2s; }
 .card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); }
 .thumb { display: flex; align-items: center; justify-content: center; height: 140px; background: #f5f7fa; font-size: 56px; }
 .info { padding: 12px 14px 16px; }

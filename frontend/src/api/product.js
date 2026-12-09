@@ -1,5 +1,5 @@
 import request from './request'
-import { USE_MOCK, mockQuery, mockCategories } from '../mock/products'
+import { USE_MOCK, mockQuery, mockDetail, mockCategories } from '../mock/products'
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms))
 
@@ -20,5 +20,14 @@ export async function getProducts({ page = 1, size = 6, categoryId, keyword } = 
   const { data } = await request.get('/products', {
     params: { page, size, category_id: categoryId, keyword },
   })
+  return data.data
+}
+
+export async function getProduct(id) {
+  if (USE_MOCK) {
+    await delay()
+    return mockDetail(id)
+  }
+  const { data } = await request.get(`/products/${id}`)
   return data.data
 }
