@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.vite/
+*.local
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.db
+*.sqlite3
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+logs/
+*.log

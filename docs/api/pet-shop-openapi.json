@@ -1,0 +1,531 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "宠物商店 API 契约（C 维护）",
+    "version": "1.0.0-draft",
+    "description": "按《01 宠物商店项目计划》第十二节整理，供 Apifox 导入。\n\n四条公共约定：\n1. 统一响应 {code, message, data}；HTTP 状态码要对：401 未登录 / 403 无权限 / 404 不存在 / 422 参数错。\n2. 列表统一 {items, total, page, size}。\n3. token 放请求头 Authorization: Bearer <token>。\n4. 改字段先改 Apifox，再改代码。\n\n标注 [C] 的是后台接口，由 C 实现；标注 [A] 的由 A 实现，C 只负责核对。\n金额（price / total_amount）单位一律是「分」，整数。"
+  },
+  "servers": [
+    { "url": "http://127.0.0.1:8000", "description": "本地开发（A 的 uvicorn）" },
+    { "url": "https://REPLACE-ME.onrender.com", "description": "线上（12/19 后替换）" }
+  ],
+  "tags": [
+    { "name": "认证", "description": "注册 / 登录 / 当前用户" },
+    { "name": "商品", "description": "分类、列表、详情" },
+    { "name": "购物车", "description": "增删改查" },
+    { "name": "订单", "description": "下单、列表、详情、支付、取消" },
+    { "name": "后台-商品", "description": "[C] 增删改、上下架" },
+    { "name": "后台-订单", "description": "[C] 全部订单、发货" },
+    { "name": "后台-用户", "description": "[C] 用户列表（只读）" },
+    { "name": "通用", "description": "图片上传等" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "未登录 / token 失效",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" }, "example": { "code": 401, "message": "未登录", "data": null } } }
+      },
+      "Forbidden": {
+        "description": "无权限（例如普通用户调后台接口）",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" }, "example": { "code": 403, "message": "无权限", "data": null } } }
+      },
+      "NotFound": {
+        "description": "资源不存在",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" }, "example": { "code": 404, "message": "不存在", "data": null } } }
+      },
+      "ValidationError": {
+        "description": "参数不合法",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" }, "example": { "code": 422, "message": "参数错误", "data": null } } }
+      }
+    },
+    "schemas": {
+      "Envelope": {
+        "type": "object",
+        "description": "所有接口的统一响应外壳",
+        "properties": {
+          "code": { "type": "integer", "example": 0, "description": "0 表示成功，其余见 HTTP 状态码语义" },
+          "message": { "type": "string", "example": "ok" },
+          "data": { "nullable": true, "description": "业务数据，失败时为 null" }
+        },
+        "required": ["code", "message"]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "username": { "type": "string", "example": "admin" },
+          "nickname": { "type": "string", "example": "店长" },
+          "phone": { "type": "string", "nullable": true },
+          "role": { "type": "string", "enum": ["user", "admin"], "example": "admin" },
+          "avatar": { "type": "string", "nullable": true },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "username": { "type": "string", "minLength": 3, "maxLength": 20, "example": "tester1" },
+          "password": { "type": "string", "minLength": 6, "example": "secret123" },
+          "nickname": { "type": "string", "nullable": true, "example": "小测试" }
+        },
+        "required": ["username", "password"]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "username": { "type": "string", "example": "admin" },
+          "password": { "type": "string", "example": "secret123" }
+        },
+        "required": ["username", "password"]
+      },
+      "AuthData": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.xxx" },
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "猫咪" },
+          "sort": { "type": "integer", "example": 1 },
+          "icon": { "type": "string", "nullable": true }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "category_id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "英短蓝猫幼猫" },
+          "subtitle": { "type": "string", "nullable": true, "example": "3 个月，已驱虫" },
+          "price": { "type": "integer", "description": "单位：分", "example": 128000 },
+          "stock": { "type": "integer", "example": 3 },
+          "sales": { "type": "integer", "example": 0 },
+          "main_image": { "type": "string", "nullable": true, "example": "/uploads/cat-01.jpg" },
+          "description": { "type": "string", "nullable": true },
+          "status": { "type": "integer", "enum": [0, 1], "description": "1 上架 0 下架", "example": 1 },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ProductList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } },
+          "total": { "type": "integer", "example": 15 },
+          "page": { "type": "integer", "example": 1 },
+          "size": { "type": "integer", "example": 10 }
+        }
+      },
+      "ProductUpsert": {
+        "type": "object",
+        "description": "新增与编辑共用（PUT 时同样的字段）",
+        "properties": {
+          "category_id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "英短蓝猫幼猫" },
+          "subtitle": { "type": "string", "nullable": true },
+          "price": { "type": "integer", "description": "分", "example": 128000 },
+          "stock": { "type": "integer", "example": 3 },
+          "main_image": { "type": "string", "nullable": true },
+          "description": { "type": "string", "nullable": true },
+          "status": { "type": "integer", "enum": [0, 1], "example": 1 }
+        },
+        "required": ["category_id", "name", "price", "stock"]
+      },
+      "CartItem": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "product_id": { "type": "integer", "example": 1 },
+          "quantity": { "type": "integer", "example": 2 },
+          "product": { "$ref": "#/components/schemas/Product" },
+          "subtotal": { "type": "integer", "description": "分", "example": 256000 }
+        }
+      },
+      "CartAdd": {
+        "type": "object",
+        "properties": {
+          "product_id": { "type": "integer", "example": 1 },
+          "quantity": { "type": "integer", "minimum": 1, "example": 1 }
+        },
+        "required": ["product_id", "quantity"]
+      },
+      "CartUpdate": {
+        "type": "object",
+        "properties": { "quantity": { "type": "integer", "minimum": 1, "example": 3 } },
+        "required": ["quantity"]
+      },
+      "OrderCreate": {
+        "type": "object",
+        "properties": {
+          "receiver_name": { "type": "string", "example": "肖楚茨" },
+          "receiver_phone": { "type": "string", "example": "13800000000" },
+          "receiver_address": { "type": "string", "example": "厦门大学翔安校区 xx 楼" },
+          "remark": { "type": "string", "nullable": true }
+        },
+        "required": ["receiver_name", "receiver_phone", "receiver_address"]
+      },
+      "OrderItem": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "order_id": { "type": "integer" },
+          "product_id": { "type": "integer" },
+          "product_name": { "type": "string", "description": "快照" },
+          "product_image": { "type": "string", "nullable": true },
+          "price": { "type": "integer", "description": "下单时单价（分）" },
+          "quantity": { "type": "integer" }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "order_no": { "type": "string", "example": "202612061830001" },
+          "user_id": { "type": "integer" },
+          "total_amount": { "type": "integer", "description": "分", "example": 256000 },
+          "status": {
+            "type": "integer",
+            "enum": [0, 1, 2, 3, 4],
+            "description": "0 待支付 1 已支付 2 已发货 3 已完成 4 已取消",
+            "example": 0
+          },
+          "receiver_name": { "type": "string" },
+          "receiver_phone": { "type": "string" },
+          "receiver_address": { "type": "string" },
+          "remark": { "type": "string", "nullable": true },
+          "created_at": { "type": "string", "format": "date-time" },
+          "paid_at": { "type": "string", "format": "date-time", "nullable": true },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OrderItem" } }
+        }
+      },
+      "OrderList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } },
+          "total": { "type": "integer" },
+          "page": { "type": "integer" },
+          "size": { "type": "integer" }
+        }
+      },
+      "StatusPatch": {
+        "type": "object",
+        "properties": { "status": { "type": "integer", "enum": [0, 1] } },
+        "required": ["status"]
+      },
+      "UserList": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/User" } },
+          "total": { "type": "integer" }
+        }
+      },
+      "UploadResult": {
+        "type": "object",
+        "properties": { "url": { "type": "string", "example": "/uploads/1717670000-cat.jpg" } }
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "[A] 注册",
+        "description": "用户名已存在返回 400/422。成功返回 token + 用户信息。",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } } },
+        "responses": {
+          "200": { "description": "注册成功", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/AuthData" } } }] } } } },
+          "422": { "$ref": "#/components/responses/ValidationError" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "[A] 登录",
+        "description": "失败返回 401。成功返回 token + 用户信息。",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "responses": {
+          "200": { "description": "登录成功", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/AuthData" } } }] } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": ["认证"],
+        "summary": "[A] 当前用户",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "当前用户信息", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/User" } } }] } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/categories": {
+      "get": {
+        "tags": ["商品"],
+        "summary": "[A] 分类列表",
+        "responses": {
+          "200": { "description": "分类数组", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Category" } } } }] } } } }
+        }
+      }
+    },
+    "/api/products": {
+      "get": {
+        "tags": ["商品"],
+        "summary": "[A] 商品列表（分页）",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 }, "description": "从 1 开始" },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 10 } },
+          { "name": "category_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "keyword", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "分页列表", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/ProductList" } } }] } } } }
+        }
+      }
+    },
+    "/api/products/{id}": {
+      "get": {
+        "tags": ["商品"],
+        "summary": "[A] 商品详情",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "商品详情", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Product" } } }] } } } },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/cart": {
+      "get": {
+        "tags": ["购物车"],
+        "summary": "[A] 我的购物车",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "购物车明细（含合计）", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/CartItem" } }, "total_amount": { "type": "integer", "description": "分" } } } } }] } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["购物车"],
+        "summary": "[A] 加入购物车",
+        "description": "同一商品重复加入则累加数量。",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartAdd" } } } },
+        "responses": {
+          "200": { "description": "加入成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationError" }
+        }
+      }
+    },
+    "/api/cart/{id}": {
+      "patch": {
+        "tags": ["购物车"],
+        "summary": "[A] 改数量",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartUpdate" } } } },
+        "responses": {
+          "200": { "description": "修改成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["购物车"],
+        "summary": "[A] 删除一项",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "删除成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "tags": ["订单"],
+        "summary": "[A] 我的订单",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "status", "in": "query", "schema": { "type": "integer", "enum": [0, 1, 2, 3, 4] } }],
+        "responses": {
+          "200": { "description": "订单列表", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/OrderList" } } }] } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["订单"],
+        "summary": "[A] 下单",
+        "description": "从购物车生成订单；库存不足返回 400；整个操作在一个事务里完成，扣库存必须用带条件的 UPDATE。",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OrderCreate" } } } },
+        "responses": {
+          "200": { "description": "下单成功，返回 order_no", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "order_no": { "type": "string" }, "order_id": { "type": "integer" } } } } }] } } } },
+          "400": { "description": "库存不足 / 购物车为空", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "tags": ["订单"],
+        "summary": "[A] 订单详情（含明细）",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "订单详情", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Order" } } }] } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/orders/{id}/pay": {
+      "post": {
+        "tags": ["订单"],
+        "summary": "[A] 模拟支付",
+        "description": "状态 0 → 1，写 paid_at。",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "支付成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "400": { "description": "状态不允许支付", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } }
+        }
+      }
+    },
+    "/api/orders/{id}/cancel": {
+      "post": {
+        "tags": ["订单"],
+        "summary": "[A] 取消订单",
+        "description": "状态 → 4，并回滚库存。",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "取消成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "400": { "description": "已支付/已发货的订单不能取消", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } }
+        }
+      }
+    },
+    "/api/admin/products": {
+      "post": {
+        "tags": ["后台-商品"],
+        "summary": "[C] 新增商品",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductUpsert" } } } },
+        "responses": {
+          "200": { "description": "新增成功，返回新商品", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Product" } } }] } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "422": { "$ref": "#/components/responses/ValidationError" }
+        }
+      }
+    },
+    "/api/admin/products/{id}": {
+      "put": {
+        "tags": ["后台-商品"],
+        "summary": "[C] 编辑商品",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductUpsert" } } } },
+        "responses": {
+          "200": { "description": "修改成功", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Product" } } }] } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["后台-商品"],
+        "summary": "[C] 删除商品",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "删除成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/admin/products/{id}/status": {
+      "patch": {
+        "tags": ["后台-商品"],
+        "summary": "[C] 上架 / 下架",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StatusPatch" } } } },
+        "responses": {
+          "200": { "description": "切换成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/admin/orders": {
+      "get": {
+        "tags": ["后台-订单"],
+        "summary": "[C] 全部订单",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "integer", "enum": [0, 1, 2, 3, 4] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 10 } }
+        ],
+        "responses": {
+          "200": { "description": "订单列表（含用户信息）", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/OrderList" } } }] } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/admin/orders/{id}/ship": {
+      "post": {
+        "tags": ["后台-订单"],
+        "summary": "[C] 发货",
+        "description": "状态 1 → 2。",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "发货成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "400": { "description": "状态不是已支付", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": ["后台-用户"],
+        "summary": "[C] 用户列表（只读）",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 10 } }
+        ],
+        "responses": {
+          "200": { "description": "用户列表", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/UserList" } } }] } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/upload": {
+      "post": {
+        "tags": ["通用"],
+        "summary": "[A/C] 图片上传",
+        "description": "multipart/form-data，字段名 file；只允许 jpg/png/webp，大小 ≤ 5MB。",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": { "type": "object", "properties": { "file": { "type": "string", "format": "binary" } }, "required": ["file"] }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "上传成功", "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/UploadResult" } } }] } } } },
+          "400": { "description": "类型或大小不合规", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+// 后台接口封装（C）
+// 复用 B 的 axios 实例（baseURL = /api，自动带 Bearer token），所以这里路径不写 /api 前缀。
+// 后端统一返回 {code, message, data}，这里 unwrap 成 data 直接给页面用。
+import request from './request'
+
+// 后端字段是 snake_case（category_id / main_image），页面里用 camelCase（categoryId）
+// 转换只放在这一层，B 的页面不用改。
+function toView(p) {
+  if (!p) return p
+  return {
+    ...p,
+    categoryId: p.category_id,
+    // 后端 price 单位是「分」，页面按元显示
+    price: typeof p.price === 'number' ? p.price / 100 : p.price,
+  }
+}
+
+export async function listProducts({ page = 1, size = 10, keyword, categoryId, status } = {}) {
+  const { data } = await request.get('/admin/products', {
+    params: { page, size, keyword: keyword || undefined, status },
+  })
+  const payload = data.data
+  return { ...payload, items: payload.items.map(toView) }
+}
+
+export async function createProduct(form) {
+  const { data } = await request.post('/admin/products', {
+    category_id: form.categoryId,
+    name: form.name,
+    price: Math.round(Number(form.price) * 100), // 元 → 分
+    stock: form.stock,
+    subtitle: form.subtitle || null,
+    main_image: form.mainImage || null,
+    description: form.description || null,
+    status: form.status ?? 1,
+  })
+  return toView(data.data)
+}
+
+export async function updateProduct(id, form) {
+  const { data } = await request.put(`/admin/products/${id}`, {
+    category_id: form.categoryId,
+    name: form.name,
+    price: Math.round(Number(form.price) * 100),
+    stock: form.stock,
+    subtitle: form.subtitle || null,
+    main_image: form.mainImage || null,
+    description: form.description || null,
+    status: form.status ?? 1,
+  })
+  return toView(data.data)
+}
+
+export async function updateProductStatus(id, status) {
+  const { data } = await request.patch(`/admin/products/${id}/status`, { status })
+  return toView(data.data)
+}
+
+export async function deleteProduct(id) {
+  await request.delete(`/admin/products/${id}`)
+}
+
+// 分类（复用一个接口，后台表单的下拉要用）
+export async function listCategories() {
+  const { data } = await request.get('/categories')
+  return data.data
+}
+
+// ---------------------------------------------------------------------------
+// 后台登录：必须走真后端。
+// B 的 src/api/auth.js 在 USE_MOCK=true 时走 mockLogin（只认 admin/123456），
+// 后台是真实管理系统，不能依赖 mock，所以这里直接调接口。
+export async function adminLogin({ username, password }) {
+  const { data } = await request.post('/auth/login', { username, password })
+  return data.data // { token, user }
+}
+
+// 后台请求遇到 401（token 失效/是过期 mock token）→ 直接回后台登录页
+request.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err.response?.status === 401 && location.pathname.startsWith('/admin')) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      location.href = '/admin/login'
+    }
+    return Promise.reject(err)
+  }
+)

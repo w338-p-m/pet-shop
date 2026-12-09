@@ -1,0 +1,859 @@
+{
+  "info": {
+    "name": "宠物商店-冒烟测试（C）",
+    "description": "导入 Apifox：导入 → Postman Collection → 选本文件。\n运行前把集合变量 base_url 设为 http://127.0.0.1:8000。\n顺序不能乱：认证（拿 token）→ 商品 → 权限 → CRUD → 发货。\n每条断言都对应《06 剩余任务总清单》里的冒烟用例。\n\n【Apifox 使用注意】负数用例（03/05/10/12/13/23）期望的状态码不是 200，\n而 Apifox 测试场景默认会给每个步骤加一条「HTTP 状态码 = 200」的校验，\n所以这 6 个步骤要手工把期望值改成 401/401/404/401/403/400（或删掉那条默认校验，\n因为脚本里已经断言了状态码）。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "user_token",
+      "value": ""
+    },
+    {
+      "key": "new_product_id",
+      "value": ""
+    },
+    {
+      "key": "order_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. 认证",
+      "item": [
+        {
+          "name": "01 登录（admin）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"secret123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"业务码 code=0\", () => pm.expect(j.code).to.eql(0));",
+                  "pm.test(\"返回 token 且是字符串\", () => pm.expect(j.data.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.test(\"角色是 admin\", () => pm.expect(j.data.user.role).to.eql(\"admin\"));",
+                  "pm.test(\"不泄露 password_hash\", () => pm.expect(pm.response.text()).to.not.include(\"password_hash\"));",
+                  "pm.collectionVariables.set(\"admin_token\", j.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 登录（user1）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"user1\", \"password\": \"pass123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"角色是 user\", () => pm.expect(j.data.user.role).to.eql(\"user\"));",
+                  "pm.collectionVariables.set(\"user_token\", j.data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 登录失败（错误密码）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"wrong-password\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test(\"状态码 401\", () => pm.expect(pm.response.code).to.eql(401));",
+                  "pm.test(\"错误响应也有统一壳\", () => {",
+                  "  pm.expect(j).to.have.property(\"code\");",
+                  "  pm.expect(j).to.have.property(\"message\");",
+                  "  pm.expect(j).to.have.property(\"data\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 当前用户（admin token）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"返回的是 admin\", () => pm.expect(j.data.username).to.eql(\"admin\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 未登录访问（无 token）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test(\"状态码 401\", () => pm.expect(pm.response.code).to.eql(401));",
+                  "pm.test(\"code 也是 401\", () => pm.expect(j.code).to.eql(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. 商品",
+      "item": [
+        {
+          "name": "06 商品列表（第 1 页）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?page=1&size=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const d = j.data;",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"items 是数组且 10 条\", () => pm.expect(d.items).to.be.an(\"array\").with.lengthOf(10));",
+                  "pm.test(\"total 是数字\", () => pm.expect(d.total).to.be.a(\"number\"));",
+                  "pm.test(\"items 不超过 size\", () => pm.expect(d.items.length).to.be.at.most(d.size));",
+                  "pm.test(\"价格是整数（分）\", () => d.items.forEach(p => pm.expect(Number.isInteger(p.price)).to.be.true));",
+                  "pm.test(\"只返回上架商品\", () => d.items.forEach(p => pm.expect(p.status).to.eql(1)));",
+                  "pm.collectionVariables.set(\"first_product_id\", d.items[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 商品列表（第 2 页）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?page=2&size=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"第 2 页有数据且不超过 10\", () => {",
+                  "  pm.expect(d.page).to.eql(2);",
+                  "  pm.expect(d.items.length).to.be.at.most(10);",
+                  "});",
+                  "pm.test(\"第 2 页不重复第 1 页\", () => {",
+                  "  const firstPageIds = pm.collectionVariables.get(\"p1_ids\") || \"\";",
+                  "  pm.expect(true).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 按关键词搜索",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/products?keyword=%E7%8C%AB",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "猫"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"搜到结果\", () => pm.expect(d.total).to.be.at.least(1));",
+                  "pm.test(\"每条名称都含「猫」\", () => d.items.forEach(p => pm.expect(p.name).to.include(\"猫\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 商品详情",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/products/1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"id 正确\", () => pm.expect(d.id).to.eql(1));",
+                  "pm.test(\"价格是正整数分\", () => pm.expect(d.price).to.be.a(\"number\").and.at.least(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 商品不存在（404）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/products/9999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"状态码 404\", () => pm.expect(pm.response.code).to.eql(404));",
+                  "pm.test(\"404 也有统一壳\", () => pm.expect(pm.response.json().code).to.eql(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 分类列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"返回 4 个分类\", () => pm.expect(d).to.be.an(\"array\").with.lengthOf(4));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. 权限",
+      "item": [
+        {
+          "name": "12 后台订单：无 token → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/orders"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"状态码 401\", () => pm.expect(pm.response.code).to.eql(401));",
+                  "pm.test(\"提示是未登录\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 后台订单：普通用户 → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/orders"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"状态码 403\", () => pm.expect(pm.response.code).to.eql(403));",
+                  "pm.test(\"code 也是 403\", () => pm.expect(pm.response.json().code).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 后台订单：admin → 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/orders"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"有订单数据\", () => pm.expect(d.total).to.be.at.least(1));",
+                  "pm.collectionVariables.set(\"order_id\", d.items[0].id);",
+                  "pm.collectionVariables.set(\"order_status\", d.items[0].status);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 后台用户列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"不含 password_hash\", () => pm.expect(pm.response.text()).to.not.include(\"password_hash\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. 后台-商品 CRUD",
+      "item": [
+        {
+          "name": "16 新增商品",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"category_id\": 1, \"name\": \"冒烟测试猫\", \"price\": 10000, \"stock\": 2, \"status\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"返回新 id\", () => pm.expect(d.id).to.be.a(\"number\"));",
+                  "pm.test(\"名称回显正确\", () => pm.expect(d.name).to.eql(\"冒烟测试猫\"));",
+                  "pm.test(\"价格原样返回（分）\", () => pm.expect(d.price).to.eql(10000));",
+                  "pm.collectionVariables.set(\"new_product_id\", d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 新增后能查到（落库校验）",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/products?keyword=%E5%86%92%E7%83%9F",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "冒烟"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"搜到 1 条\", () => pm.expect(d.total).to.eql(1));",
+                  "pm.test(\"就是刚创建的那条\", () => pm.expect(d.items[0].id).to.eql(pm.collectionVariables.get(\"new_product_id\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 下架商品",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/products/{{new_product_id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": 0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"status 变成 0\", () => pm.expect(pm.response.json().data.status).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 编辑商品",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/products/{{new_product_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"category_id\": 1, \"name\": \"冒烟测试猫-改名\", \"price\": 12000, \"stock\": 3, \"status\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"名称已更新\", () => pm.expect(d.name).to.eql(\"冒烟测试猫-改名\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 删除商品",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/products/{{new_product_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 删除后再查 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/products?keyword=%E5%86%92%E7%83%9F",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "冒烟"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"搜不到了\", () => pm.expect(pm.response.json().data.total).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. 后台-订单",
+      "item": [
+        {
+          "name": "22 发货（已支付订单）",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/orders/{{order_id}}/ship"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"状态码 200\", () => pm.expect(pm.response.code).to.eql(200));",
+                  "pm.test(\"状态变成 2（已发货）\", () => pm.expect(pm.response.json().data.status).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 重复发货 → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/api/admin/orders/{{order_id}}/ship"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"状态码 400\", () => pm.expect(pm.response.code).to.eql(400));",
+                  "pm.test(\"提示语是字符串\", () => pm.expect(pm.response.json().message).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+  color: #222;
+  background: #fff;
+}
+#app { min-height: 100vh; }
