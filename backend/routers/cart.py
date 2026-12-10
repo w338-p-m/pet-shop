@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
 from dependencies import get_current_user
+from models import Cart as CartModel
 from models import Product as ProductModel
+from models import User
 from schemas.cart import AddCartRequest, CartListData, UpdateCartRequest
 from schemas.common import ApiResponse
 
@@ -12,25 +14,11 @@ from schemas.common import ApiResponse
 router = APIRouter(prefix="/api/cart", tags=["购物车"])
 
 
-# The first version stores the demo cart in memory so the frontend can connect.
-CART_ITEMS = {
-    1: [
-        {
-            "id": 1,
-            "product_id": 1,
-            "product_name": "猫咪成猫粮",
-            "product_image": "/static/products/product-placeholder.svg",
-            "price": 12900,
-            "quantity": 2,
-            "stock": 20,
-        }
-    ]
-}
-NEXT_CART_ID = 2
-
-
-def find_product(db: Session, product_id: int) -> ProductModel | None:
-    """Find a product that is available for purchase."""
+def find_active_product(
+    db: Session,
+    product_id: int,
+) -> ProductModel | None:
+    """Return a product only when it exists and is currently active."""
 
     return db.scalar(
         select(ProductModel).where(
@@ -40,19 +28,36 @@ def find_product(db: Session, product_id: int) -> ProductModel | None:
     )
 
 
-def cart_response(user_id: int) -> dict:
-    """Build cart data using the frontend's list and amount conventions."""
+def cart_response(db: Session, user_id: int) -> dict:
+    """Read the user's cart and calculate quantities and amounts."""
 
-    user_cart = CART_ITEMS.setdefault(user_id, [])
+    rows = db.scalars(
+        select(CartModel)
+        .options(joinedload(CartModel.product))
+        .where(CartModel.user_id == user_id)
+        .order_by(CartModel.id),
+    ).all()
+
     items = []
     total_quantity = 0
     total_amount = 0
 
-    for item in user_cart:
-        subtotal = item["price"] * item["quantity"]
-        total_quantity += item["quantity"]
+    for row in rows:
+        subtotal = row.product.price * row.quantity
+        total_quantity += row.quantity
         total_amount += subtotal
-        items.append({**item, "subtotal": subtotal})
+        items.append(
+            {
+                "id": row.id,
+                "product_id": row.product_id,
+                "product_name": row.product.name,
+                "product_image": row.product.main_image,
+                "price": row.product.price,
+                "quantity": row.quantity,
+                "subtotal": subtotal,
+                "stock": row.product.stock,
+            }
+        )
 
     return {
         "code": 0,
@@ -69,33 +74,35 @@ def cart_response(user_id: int) -> dict:
 
 
 @router.get("", response_model=ApiResponse[CartListData])
-def get_cart(current_user = Depends(get_current_user)):
-    """Return the current user's cart."""
+def get_cart(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the current user's persisted cart."""
 
-    return cart_response(current_user.id)
+    return cart_response(db, current_user.id)
 
 
 @router.post("", response_model=ApiResponse[CartListData])
 def add_to_cart(
     payload: AddCartRequest,
-    current_user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Add a product or increase its quantity in the current cart."""
 
-    global NEXT_CART_ID
-
-    product = find_product(db, payload.product_id)
+    product = find_active_product(db, payload.product_id)
     if product is None:
         raise HTTPException(status_code=404, detail="商品不存在或已下架")
 
-    user_cart = CART_ITEMS.setdefault(current_user.id, [])
-    existing_item = next(
-        (item for item in user_cart if item["product_id"] == payload.product_id),
-        None,
+    existing = db.scalar(
+        select(CartModel).where(
+            CartModel.user_id == current_user.id,
+            CartModel.product_id == payload.product_id,
+        ),
     )
     new_quantity = payload.quantity + (
-        existing_item["quantity"] if existing_item else 0
+        existing.quantity if existing else 0
     )
     if new_quantity > product.stock:
         raise HTTPException(
@@ -103,81 +110,72 @@ def add_to_cart(
             detail=f"库存不足，当前库存为 {product.stock}",
         )
 
-    if existing_item:
-        existing_item["quantity"] = new_quantity
-        existing_item["stock"] = product.stock
+    if existing:
+        existing.quantity = new_quantity
     else:
-        user_cart.append(
-            {
-                "id": NEXT_CART_ID,
-                "product_id": product.id,
-                "product_name": product.name,
-                "product_image": product.main_image,
-                "price": product.price,
-                "quantity": payload.quantity,
-                "stock": product.stock,
-            }
+        db.add(
+            CartModel(
+                user_id=current_user.id,
+                product_id=payload.product_id,
+                quantity=payload.quantity,
+            )
         )
-        NEXT_CART_ID += 1
 
-    return cart_response(current_user.id)
+    db.commit()
+    return cart_response(db, current_user.id)
 
 
-@router.patch(
-    "/{id}",
-    response_model=ApiResponse[CartListData],
-)
+@router.patch("/{id}", response_model=ApiResponse[CartListData])
 def update_cart_item(
     payload: UpdateCartRequest,
     id: int = Path(ge=1),
-    current_user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Change the quantity of one cart item."""
+    """Change the quantity of one cart item owned by the current user."""
 
-    item = next(
-        (
-            cart_item
-            for cart_item in CART_ITEMS.setdefault(current_user.id, [])
-            if cart_item["id"] == id
+    item = db.scalar(
+        select(CartModel)
+        .options(joinedload(CartModel.product))
+        .where(
+            CartModel.id == id,
+            CartModel.user_id == current_user.id,
         ),
-        None,
     )
     if item is None:
         raise HTTPException(status_code=404, detail="购物车商品不存在")
 
-    product = find_product(db, item["product_id"])
-    if product is None:
-        raise HTTPException(status_code=404, detail="商品不存在或已下架")
+    if item.product.status != 1:
+        raise HTTPException(status_code=422, detail="商品已下架")
 
-    if payload.quantity > product.stock:
+    if payload.quantity > item.product.stock:
         raise HTTPException(
             status_code=422,
-            detail=f"库存不足，当前库存为 {product.stock}",
+            detail=f"库存不足，当前库存为 {item.product.stock}",
         )
 
-    item["quantity"] = payload.quantity
-    item["stock"] = product.stock
-    return cart_response(current_user.id)
+    item.quantity = payload.quantity
+    db.commit()
+    return cart_response(db, current_user.id)
 
 
-@router.delete(
-    "/{id}",
-    response_model=ApiResponse[CartListData],
-)
+@router.delete("/{id}", response_model=ApiResponse[CartListData])
 def delete_cart_item(
     id: int = Path(ge=1),
-    current_user = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    """Delete one item from the current cart."""
+    """Delete one cart item owned by the current user."""
 
-    user_cart = CART_ITEMS.setdefault(current_user.id, [])
-    item = next(
-        (cart_item for cart_item in user_cart if cart_item["id"] == id),
-        None,
+    item = db.scalar(
+        select(CartModel).where(
+            CartModel.id == id,
+            CartModel.user_id == current_user.id,
+        ),
     )
     if item is None:
         raise HTTPException(status_code=404, detail="购物车商品不存在")
 
-    user_cart.remove(item)
-    return cart_response(current_user.id)
+    db.delete(item)
+    db.commit()
+    return cart_response(db, current_user.id)
