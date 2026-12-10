@@ -2,10 +2,12 @@
 import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useUserStore } from './stores/user'
+import { useCartStore } from './stores/cart'
 
 const router = useRouter()
 const route = useRoute()
 const store = useUserStore()
+const cart = useCartStore()
 
 const nickname = computed(() => store.user?.nickname || '')
 
@@ -29,7 +31,10 @@ function logout() {
 
       <nav class="links">
         <RouterLink to="/">首页</RouterLink>
-        <RouterLink to="/cart">购物车</RouterLink>
+        <RouterLink to="/cart" class="cart-link">
+          购物车
+          <span v-if="cart.count" class="badge">{{ cart.count }}</span>
+        </RouterLink>
         <RouterLink v-if="!store.isLoggedIn" to="/login">登录</RouterLink>
         <template v-else>
           <span class="user">{{ nickname }}</span>
@@ -58,5 +63,18 @@ function logout() {
 .links a.router-link-active { color: #2e5c8a; font-weight: 600; }
 .user { color: #666; font-size: 14px; }
 .logout { color: #999 !important; }
+.cart-link { position: relative; }
+.badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 2px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #d4380d;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
 .content { padding: 24px; }
 </style>

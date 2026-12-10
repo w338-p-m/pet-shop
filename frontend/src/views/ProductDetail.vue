@@ -3,8 +3,10 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getProduct } from '../api/product'
+import { useCartStore } from '../stores/cart'
 
 const route = useRoute()
+const cart = useCartStore()
 
 const product = ref(null)
 const loading = ref(true)
@@ -31,9 +33,9 @@ async function load(id) {
 // 路由参数变了就重新加载（比如从详情页跳另一个详情页）
 watch(() => route.params.id, (id) => load(id), { immediate: true })
 
-// 12/10 之前只弹提示，购物车逻辑还没写
 function addToCart() {
   if (soldOut.value) return
+  cart.add(product.value, qty.value)
   ElMessage.success(`已加入购物车：${product.value.name} × ${qty.value}`)
 }
 </script>
