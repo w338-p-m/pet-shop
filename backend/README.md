@@ -32,6 +32,22 @@ python -m uvicorn main:app --reload --port 8000
 
 普通用户访问 `/api/admin/products` 返回 `403`；未登录或 token 无效返回 `401`。
 
+## 联调回归
+
+启动后端后执行：
+
+```powershell
+python tests/smoke_api.py
+```
+
+脚本覆盖健康检查、认证、商品分页筛选、购物车、后台 CRUD、权限、错误码和 CORS。
+
+重新导出最新接口契约：
+
+```powershell
+python scripts/export_openapi.py
+```
+
 ## 用户端接口
 
 - `POST /api/auth/register`

@@ -107,11 +107,11 @@ uvicorn app:app --reload --port 8000
 ## 测试
 
 ```bash
-# 接口自动化（需先启动后端）
-npx newman run docs/api/smoke.postman_collection.json
+# 后端联调回归（需先启动后端）
+python backend/tests/smoke_api.py
 ```
 
-覆盖：登录成功/失败、401/403/404/422、分页边界、搜索、增删改、重复发货等。
+覆盖：登录注册、商品分页筛选、购物车持久化、后台增删改、401/403/404/422 和 CORS。
 
 ## 团队分工
 
