@@ -179,6 +179,42 @@ def main() -> None:
         "cart quantity and total",
     )
 
+    status, stock_before = request("GET", "/api/products/1")
+    check(status == 200, "read stock before order")
+
+    status, order = request(
+        "POST",
+        "/api/orders",
+        {
+            "receiver_name": "Smoke Receiver",
+            "receiver_phone": "13800138000",
+            "receiver_address": "Test address 123",
+            "remark": "integration checkpoint",
+        },
+        token=user_token,
+    )
+    order_data = order.get("data", {})
+    check(
+        status == 200
+        and order_data["status"] == 0
+        and order_data["total_amount"] == patched["data"]["total_amount"]
+        and len(order_data["order_no"]) > 10,
+        "create order skeleton",
+    )
+    check(
+        len(order_data["items"]) == 1
+        and order_data["items"][0]["product_name"] == item["product_name"]
+        and order_data["items"][0]["quantity"] == 3,
+        "order items use product snapshots",
+    )
+
+    status, stock_after = request("GET", "/api/products/1")
+    check(
+        status == 200
+        and stock_after["data"]["stock"] == stock_before["data"]["stock"],
+        "order skeleton does not deduct stock yet",
+    )
+
     status, deleted = request(
         "DELETE",
         f"/api/cart/{cart_id}",
@@ -188,6 +224,18 @@ def main() -> None:
         status == 200 and deleted["data"]["total"] == 0,
         "delete cart item",
     )
+
+    status, empty_order = request(
+        "POST",
+        "/api/orders",
+        {
+            "receiver_name": "Smoke Receiver",
+            "receiver_phone": "13800138000",
+            "receiver_address": "Test address 123",
+        },
+        token=user_token,
+    )
+    check(status == 422, "empty cart cannot create an order")
 
     status, forbidden = request(
         "GET",

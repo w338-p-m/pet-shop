@@ -1,8 +1,8 @@
 # 宠物商店用户端接口清单
 
-契约版本：`v1.0-final`（2026-12-11 联调冻结）
+契约版本：`v1.1`（2026-12-12 新增订单骨架，既有字段不变）
 
-服务版本：`1.1.0`
+服务版本：`1.2.0`
 
 ## 全局约定
 
@@ -405,11 +405,47 @@ DELETE /api/admin/products/{id}
 Authorization: Bearer <admin-token>
 ```
 
+## 订单
+
+### 提交订单骨架
+
+```http
+POST /api/orders
+Authorization: Bearer <token>
+```
+
+请求体：
+
+```json
+{
+  "receiver_name": "张三",
+  "receiver_phone": "13800138000",
+  "receiver_address": "上海市浦东新区示例路 1 号",
+  "remark": "工作日送达"
+}
+```
+
+后端会读取当前用户购物车，生成唯一订单号和订单明细快照，订单初始状态为：
+
+```text
+0 = 待支付
+```
+
+响应中的 `data` 包含订单信息及 `items`。商品名称、图片和价格保存在订单明细中，之后商品改价不会影响历史订单。
+
+本日仅完成后下单骨架：
+
+- 不扣减库存
+- 不清空购物车
+- 不执行模拟支付
+- 不处理取消和库存回滚
+
+这些行为将在后续事务与订单状态机接口中完成。购物车为空或包含下架商品时返回 `422`。
+
 ## 尚未实现
 
 以下功能仍按项目计划后续实现：
 
-- `POST /api/orders`
 - `GET /api/orders`
 - `GET /api/orders/{id}`
 - `POST /api/orders/{id}/pay`

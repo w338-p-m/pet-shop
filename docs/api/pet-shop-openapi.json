@@ -3,7 +3,7 @@
   "info": {
     "title": "宠物商店 API",
     "description": "宠物商店用户端与后台商品管理统一后端。",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "paths": {
     "/api/health": {
@@ -472,6 +472,53 @@
             }
           }
         }
+      }
+    },
+    "/api/orders": {
+      "post": {
+        "tags": [
+          "订单"
+        ],
+        "summary": "Create Order",
+        "description": "Create an order snapshot from the cart without deducting stock yet.",
+        "operationId": "create_order_api_orders_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_OrderOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/admin/products": {
@@ -1088,6 +1135,28 @@
         ],
         "title": "ApiResponse[NoneType]"
       },
+      "ApiResponse_OrderOut_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 0
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OrderOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ApiResponse[OrderOut]"
+      },
       "ApiResponse_Product_": {
         "properties": {
           "code": {
@@ -1395,6 +1464,186 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "OrderCreateRequest": {
+        "properties": {
+          "receiver_name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Receiver Name"
+          },
+          "receiver_phone": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Receiver Phone"
+          },
+          "receiver_address": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Receiver Address"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "receiver_name",
+          "receiver_phone",
+          "receiver_address"
+        ],
+        "title": "OrderCreateRequest"
+      },
+      "OrderItemOut": {
+        "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "product_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Image"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price",
+            "description": "Snapshot price in cents"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "subtotal": {
+            "type": "integer",
+            "title": "Subtotal",
+            "description": "Snapshot subtotal in cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_name",
+          "price",
+          "quantity",
+          "subtotal"
+        ],
+        "title": "OrderItemOut"
+      },
+      "OrderOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "order_no": {
+            "type": "string",
+            "title": "Order No"
+          },
+          "total_amount": {
+            "type": "integer",
+            "title": "Total Amount",
+            "description": "Total amount in cents"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "receiver_name": {
+            "type": "string",
+            "title": "Receiver Name"
+          },
+          "receiver_phone": {
+            "type": "string",
+            "title": "Receiver Phone"
+          },
+          "receiver_address": {
+            "type": "string",
+            "title": "Receiver Address"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remark"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "order_no",
+          "total_amount",
+          "status",
+          "receiver_name",
+          "receiver_phone",
+          "receiver_address",
+          "created_at",
+          "items"
+        ],
+        "title": "OrderOut"
       },
       "Product": {
         "properties": {

@@ -57,6 +57,7 @@ python scripts/export_openapi.py
 - `GET /api/products`
 - `GET /api/products/{id}`
 - `GET/POST/PATCH/DELETE /api/cart`
+- `POST /api/orders`（下单骨架，暂不扣库存）
 
 购物车已持久化到 SQLite；同一用户和商品只有一条记录，重复加入会累加数量。
 
@@ -78,6 +79,8 @@ python scripts/export_openapi.py
 - `products`
 - `users`
 - `carts`
+- `orders`
+- `order_items`
 
 并插入 5 个分类、20 个商品和上述测试账号。`pet_shop.db` 已被 `.gitignore` 忽略。
 
