@@ -35,7 +35,8 @@ async function clearAll() {
 }
 
 function checkout() {
-  ElMessage.info('下单功能 12/14 接入，先用购物车验证数量与合计')
+  if (cart.items.length === 0) return
+  router.push('/checkout')
 }
 </script>
 

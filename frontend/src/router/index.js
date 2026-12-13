@@ -4,6 +4,8 @@ import Home from '../views/Home.vue'
 import ProductDetail from '../views/ProductDetail.vue'
 import Cart from '../views/Cart.vue'
 import Login from '../views/Login.vue'
+import Checkout from '../views/Checkout.vue'
+import OrderDetail from '../views/OrderDetail.vue'
 // 后台（C 加的）
 import { adminRoutes, setupAdminGuard } from './admin'
 import { useUserStore } from '../stores/user'
@@ -12,6 +14,8 @@ const routes = [
   { path: '/', name: 'home', component: Home },
   { path: '/products/:id', name: 'product', component: ProductDetail },
   { path: '/cart', name: 'cart', component: Cart, meta: { requiresAuth: true } },
+  { path: '/checkout', name: 'checkout', component: Checkout, meta: { requiresAuth: true } },
+  { path: '/orders/:id', name: 'order', component: OrderDetail, meta: { requiresAuth: true } },
   { path: '/login', name: 'login', component: Login },
   // 后台路由：/admin/login + /admin（布局）→ products / orders / users / stats
   ...adminRoutes,
