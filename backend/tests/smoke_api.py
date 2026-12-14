@@ -1,4 +1,4 @@
-"""Black-box API smoke test for the 2026-12-11 integration checkpoint.
+"""Black-box API smoke test for the current backend integration contract.
 
 Start the backend first:
     python -m uvicorn app:app --port 8000
@@ -226,6 +226,69 @@ def main() -> None:
         status == 200 and cart_after_order["data"]["total"] == 0,
         "successful order clears the cart",
     )
+
+    status, order_list = request(
+        "GET",
+        "/api/orders?status=0",
+        token=user_token,
+    )
+    check(
+        status == 200
+        and order_list["data"]["total"] >= 1
+        and any(
+            listed["id"] == order_data["id"]
+            for listed in order_list["data"]["items"]
+        ),
+        "pending order appears in the user's order list",
+    )
+
+    status, order_detail = request(
+        "GET",
+        f"/api/orders/{order_data['id']}",
+        token=user_token,
+    )
+    check(
+        status == 200
+        and order_detail["data"]["order_no"] == order_data["order_no"],
+        "order detail",
+    )
+
+    other_login = request(
+        "POST",
+        "/api/auth/login",
+        {"username": "user1", "password": "pass123"},
+    )[1]
+    other_token = other_login["data"]["token"]
+    status, forbidden_order = request(
+        "GET",
+        f"/api/orders/{order_data['id']}",
+        token=other_token,
+    )
+    check(status == 403, "user cannot read another user's order")
+
+    status, cancelled = request(
+        "POST",
+        f"/api/orders/{order_data['id']}/cancel",
+        token=user_token,
+    )
+    check(
+        status == 200 and cancelled["data"]["status"] == 4,
+        "pending order can be cancelled",
+    )
+
+    status, stock_restored = request("GET", "/api/products/1")
+    check(
+        status == 200
+        and stock_restored["data"]["stock"] == stock_before["data"]["stock"],
+        "cancel restores stock",
+    )
+
+    status, cancel_again = request(
+        "POST",
+        f"/api/orders/{order_data['id']}/cancel",
+        token=user_token,
+    )
+    check(status == 422, "cancelled order cannot be cancelled again")
 
     status, empty_order = request(
         "POST",

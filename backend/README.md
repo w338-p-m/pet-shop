@@ -58,6 +58,8 @@ python scripts/export_openapi.py
 - `GET /api/products/{id}`
 - `GET/POST/PATCH/DELETE /api/cart`
 - `POST /api/orders`（条件扣库存、写订单、清空购物车）
+- `GET /api/orders`、`GET /api/orders/{id}`
+- `POST /api/orders/{id}/cancel`（回滚库存和销量）
 
 购物车已持久化到 SQLite；同一用户和商品只有一条记录，重复加入会累加数量。
 

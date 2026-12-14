@@ -1,9 +1,9 @@
 from datetime import datetime, timezone
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import delete, select, update
-from sqlalchemy.orm import Session, joinedload
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from database import get_db
 from dependencies import get_current_user
@@ -12,7 +12,7 @@ from models import Order as OrderModel
 from models import OrderItem as OrderItemModel
 from models import Product as ProductModel
 from models import User
-from schemas.common import ApiResponse
+from schemas.common import ApiResponse, ListData
 from schemas.order import OrderCreateRequest, OrderOut
 
 
@@ -51,6 +51,79 @@ def order_to_dict(order: OrderModel) -> dict:
             }
             for item in order.items
         ],
+    }
+
+
+def find_owned_order(
+    db: Session,
+    order_id: int,
+    user_id: int,
+) -> OrderModel:
+    """Find an order, returning 403 if it exists but belongs to someone else."""
+
+    order = db.scalar(
+        select(OrderModel)
+        .options(selectinload(OrderModel.items))
+        .where(OrderModel.id == order_id),
+    )
+    if order is None:
+        raise HTTPException(status_code=404, detail="订单不存在")
+    if order.user_id != user_id:
+        raise HTTPException(status_code=403, detail="无权访问该订单")
+    return order
+
+
+@router.get("", response_model=ApiResponse[ListData[OrderOut]])
+def list_orders(
+    status: int | None = Query(default=None, ge=0, le=4),
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=10, ge=1, le=50),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the current user's order list in newest-first order."""
+
+    conditions = [OrderModel.user_id == current_user.id]
+    if status is not None:
+        conditions.append(OrderModel.status == status)
+
+    total = db.scalar(
+        select(func.count(OrderModel.id)).where(*conditions),
+    ) or 0
+    orders = db.scalars(
+        select(OrderModel)
+        .options(selectinload(OrderModel.items))
+        .where(*conditions)
+        .order_by(OrderModel.id.desc())
+        .offset((page - 1) * size)
+        .limit(size),
+    ).all()
+
+    return {
+        "code": 0,
+        "message": "success",
+        "data": {
+            "items": [order_to_dict(order) for order in orders],
+            "total": total,
+            "page": page,
+            "size": size,
+        },
+    }
+
+
+@router.get("/{id}", response_model=ApiResponse[OrderOut])
+def get_order(
+    id: int = Path(ge=1),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return one order only when it belongs to the current user."""
+
+    order = find_owned_order(db, id, current_user.id)
+    return {
+        "code": 0,
+        "message": "success",
+        "data": order_to_dict(order),
     }
 
 
@@ -150,5 +223,57 @@ def create_order(
     return {
         "code": 0,
         "message": "下单成功",
+        "data": order_to_dict(order),
+    }
+
+
+@router.post("/{id}/cancel", response_model=ApiResponse[OrderOut])
+def cancel_order(
+    id: int = Path(ge=1),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Cancel a pending order and restore its reserved stock atomically."""
+
+    try:
+        order = find_owned_order(db, id, current_user.id)
+        if order.status != 0:
+            raise HTTPException(
+                status_code=422,
+                detail="当前订单状态不可取消",
+            )
+
+        for item in order.items:
+            if item.product_id is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="订单商品已删除，无法恢复库存",
+                )
+            result = db.execute(
+                update(ProductModel)
+                .where(ProductModel.id == item.product_id)
+                .values(
+                    stock=ProductModel.stock + item.quantity,
+                    sales=ProductModel.sales - item.quantity,
+                ),
+            )
+            if result.rowcount != 1:
+                raise HTTPException(
+                    status_code=422,
+                    detail="订单商品不存在，无法恢复库存",
+                )
+
+        order.status = 4
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise
+
+    return {
+        "code": 0,
+        "message": "订单已取消",
         "data": order_to_dict(order),
     }
