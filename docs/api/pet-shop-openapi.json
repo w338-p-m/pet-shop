@@ -3,7 +3,7 @@
   "info": {
     "title": "宠物商店 API",
     "description": "宠物商店用户端与后台商品管理统一后端。",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "paths": {
     "/api/health": {
@@ -480,7 +480,7 @@
           "订单"
         ],
         "summary": "Create Order",
-        "description": "Create an order snapshot from the cart without deducting stock yet.",
+        "description": "Create an order and deduct stock inside one database transaction.",
         "operationId": "create_order_api_orders_post",
         "requestBody": {
           "content": {

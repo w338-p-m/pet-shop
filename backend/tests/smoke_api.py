@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -199,7 +200,7 @@ def main() -> None:
         and order_data["status"] == 0
         and order_data["total_amount"] == patched["data"]["total_amount"]
         and len(order_data["order_no"]) > 10,
-        "create order skeleton",
+        "create order in database transaction",
     )
     check(
         len(order_data["items"]) == 1
@@ -211,18 +212,19 @@ def main() -> None:
     status, stock_after = request("GET", "/api/products/1")
     check(
         status == 200
-        and stock_after["data"]["stock"] == stock_before["data"]["stock"],
-        "order skeleton does not deduct stock yet",
+        and stock_after["data"]["stock"]
+        == stock_before["data"]["stock"] - 3,
+        "order transaction deducts stock",
     )
 
-    status, deleted = request(
-        "DELETE",
-        f"/api/cart/{cart_id}",
+    status, cart_after_order = request(
+        "GET",
+        "/api/cart",
         token=user_token,
     )
     check(
-        status == 200 and deleted["data"]["total"] == 0,
-        "delete cart item",
+        status == 200 and cart_after_order["data"]["total"] == 0,
+        "successful order clears the cart",
     )
 
     status, empty_order = request(
@@ -269,13 +271,85 @@ def main() -> None:
             "category_id": 1,
             "name": "Smoke test product",
             "price": 25900,
-            "stock": 2,
+            "stock": 1,
             "status": 1,
         },
         token=admin_token,
     )
     product_id = created["data"]["id"]
     check(status == 200 and created["data"]["price"] == 25900, "admin create")
+
+    second_username = f"smoke_b_{int(time.time() * 1000)}"
+    status, second_registered = request(
+        "POST",
+        "/api/auth/register",
+        {
+            "username": second_username,
+            "password": "smoke123",
+            "nickname": "并发测试",
+        },
+    )
+    second_token = second_registered["data"]["token"]
+    request(
+        "POST",
+        "/api/cart",
+        {"product_id": product_id, "quantity": 1},
+        token=user_token,
+    )
+    request(
+        "POST",
+        "/api/cart",
+        {"product_id": product_id, "quantity": 1},
+        token=second_token,
+    )
+
+    order_body = {
+        "receiver_name": "Race Receiver",
+        "receiver_phone": "13800138000",
+        "receiver_address": "Test address 456",
+    }
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [
+            executor.submit(
+                request,
+                "POST",
+                "/api/orders",
+                order_body,
+                token,
+            )
+            for token in (user_token, second_token)
+        ]
+        race_results = [future.result() for future in futures]
+    race_statuses = sorted(status for status, _ in race_results)
+    check(
+        race_statuses == [200, 422],
+        "two concurrent buyers cannot oversell the last item",
+    )
+
+    status, raced_product = request("GET", f"/api/products/{product_id}")
+    check(
+        status == 200 and raced_product["data"]["stock"] == 0,
+        "last item stock reaches zero",
+    )
+
+    status_first, first_cart = request(
+        "GET",
+        "/api/cart",
+        token=user_token,
+    )
+    status_second, second_cart = request(
+        "GET",
+        "/api/cart",
+        token=second_token,
+    )
+    check(
+        status_first == 200
+        and status_second == 200
+        and first_cart["data"]["total_quantity"]
+        + second_cart["data"]["total_quantity"]
+        == 1,
+        "failed order keeps its cart for retry",
+    )
 
     status, updated = request(
         "PUT",
@@ -310,6 +384,97 @@ def main() -> None:
         token=admin_token,
     )
     check(status == 200 and deleted_product["data"] is None, "admin delete")
+
+    rollback_username = f"smoke_r_{int(time.time() * 1000)}"
+    status, rollback_registered = request(
+        "POST",
+        "/api/auth/register",
+        {
+            "username": rollback_username,
+            "password": "smoke123",
+            "nickname": "回滚测试",
+        },
+    )
+    rollback_token = rollback_registered["data"]["token"]
+
+    rollback_products = []
+    for name, price in (("Rollback A", 1000), ("Rollback B", 2000)):
+        _, rollback_created = request(
+            "POST",
+            "/api/admin/products",
+            {
+                "category_id": 1,
+                "name": name,
+                "price": price,
+                "stock": 5,
+                "status": 1,
+            },
+            token=admin_token,
+        )
+        rollback_products.append(rollback_created["data"]["id"])
+
+    for rollback_product_id in rollback_products:
+        request(
+            "POST",
+            "/api/cart",
+            {"product_id": rollback_product_id, "quantity": 2},
+            token=rollback_token,
+        )
+
+    request(
+        "PUT",
+        f"/api/admin/products/{rollback_products[1]}",
+        {
+            "category_id": 1,
+            "name": "Rollback B",
+            "price": 2000,
+            "stock": 1,
+            "status": 1,
+        },
+        token=admin_token,
+    )
+    status, rollback_order = request(
+        "POST",
+        "/api/orders",
+        {
+            "receiver_name": "Rollback Receiver",
+            "receiver_phone": "13800138000",
+            "receiver_address": "Test address 789",
+        },
+        token=rollback_token,
+    )
+    check(status == 422, "multi-item order fails when one stock is insufficient")
+
+    _, rollback_first = request(
+        "GET",
+        f"/api/products/{rollback_products[0]}",
+    )
+    _, rollback_second = request(
+        "GET",
+        f"/api/products/{rollback_products[1]}",
+    )
+    check(
+        rollback_first["data"]["stock"] == 5
+        and rollback_second["data"]["stock"] == 1,
+        "failed multi-item order rolls back earlier stock update",
+    )
+
+    _, rollback_cart = request(
+        "GET",
+        "/api/cart",
+        token=rollback_token,
+    )
+    check(
+        rollback_cart["data"]["total"] == 2,
+        "failed order keeps all cart items",
+    )
+
+    for rollback_product_id in rollback_products:
+        request(
+            "DELETE",
+            f"/api/admin/products/{rollback_product_id}",
+            token=admin_token,
+        )
 
     status, cors = request(
         "OPTIONS",
