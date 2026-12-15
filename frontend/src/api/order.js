@@ -1,6 +1,6 @@
 import request from './request'
 import { USE_MOCK } from '../mock/products'
-import { mockCreateOrder, mockGetOrder, mockListOrders } from '../mock/orders'
+import { mockCreateOrder, mockGetOrder, mockListOrders, mockCancelOrder } from '../mock/orders'
 
 const delay = (ms = 400) => new Promise((r) => setTimeout(r, ms))
 
@@ -34,15 +34,17 @@ export async function getOrder(id) {
 export async function payOrder(id) {
   if (USE_MOCK) {
     await delay()
-    const o = mockGetOrder(id)
-    o.status = 1
-    o.paid_at = new Date().toISOString()
-    const list = JSON.parse(localStorage.getItem('mock-orders') || '[]').map((x) =>
-      String(x.id) === String(id) ? o : x
-    )
-    localStorage.setItem('mock-orders', JSON.stringify(list))
-    return o
+    return mockPayOrder(id)
   }
   const { data } = await request.post(`/orders/${id}/pay`)
+  return data.data
+}
+
+export async function cancelOrder(id) {
+  if (USE_MOCK) {
+    await delay()
+    return mockCancelOrder(id)
+  }
+  const { data } = await request.post(`/orders/${id}/cancel`)
   return data.data
 }

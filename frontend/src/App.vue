@@ -35,6 +35,7 @@ function logout() {
           购物车
           <span v-if="cart.count" class="badge">{{ cart.count }}</span>
         </RouterLink>
+        <RouterLink v-if="store.isLoggedIn" to="/orders">我的订单</RouterLink>
         <RouterLink v-if="!store.isLoggedIn" to="/login">登录</RouterLink>
         <template v-else>
           <span class="user">{{ nickname }}</span>

@@ -61,3 +61,24 @@ export function mockListOrders({ status } = {}) {
   }
   return { items: list, total: list.length, page: 1, size: list.length }
 }
+
+export function mockPayOrder(id) {
+  const list = load()
+  const o = list.find((x) => String(x.id) === String(id))
+  if (!o) throw new Error('订单不存在')
+  if (o.status !== 0) throw new Error('当前状态不能支付')
+  o.status = 1
+  o.paid_at = new Date().toISOString()
+  save(list)
+  return o
+}
+
+export function mockCancelOrder(id) {
+  const list = load()
+  const o = list.find((x) => String(x.id) === String(id))
+  if (!o) throw new Error('订单不存在')
+  if (o.status !== 0) throw new Error('只有待支付的订单可以取消')
+  o.status = 4
+  save(list)
+  return o
+}

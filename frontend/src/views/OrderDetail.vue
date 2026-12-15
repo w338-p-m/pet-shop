@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getOrder, payOrder } from '../api/order'
+import { getOrder, cancelOrder } from '../api/order'
 
 const route = useRoute()
 const router = useRouter()
@@ -10,7 +10,7 @@ const router = useRouter()
 const order = ref(null)
 const loading = ref(true)
 const error = ref('')
-const paying = ref(false)
+const cancelling = ref(false)
 
 const STATUS = {
   0: { text: '待支付', type: 'warning' },
@@ -40,15 +40,15 @@ async function load(id) {
 
 watch(() => route.params.id, (id) => load(id), { immediate: true })
 
-async function pay() {
-  paying.value = true
+async function cancel() {
+  cancelling.value = true
   try {
-    order.value = await payOrder(order.value.id)
-    ElMessage.success('支付成功')
+    order.value = await cancelOrder(order.value.id)
+    ElMessage.success('订单已取消')
   } catch (e) {
-    ElMessage.error(e.response?.data?.message || e.message || '支付失败')
+    ElMessage.error(e.response?.data?.message || e.message || '取消失败')
   } finally {
-    paying.value = false
+    cancelling.value = false
   }
 }
 </script>
@@ -88,7 +88,8 @@ async function pay() {
 
       <div class="actions">
         <el-button @click="router.push('/')">继续逛逛</el-button>
-        <el-button v-if="canPay" type="primary" :loading="paying" @click="pay">模拟支付</el-button>
+        <el-button v-if="canPay" :loading="cancelling" @click="cancel">取消订单</el-button>
+        <el-button v-if="canPay" type="primary" @click="router.push(`/orders/${order.id}/pay`)">去支付</el-button>
       </div>
     </template>
   </div>
