@@ -12,6 +12,7 @@ from models import Order as OrderModel
 from models import OrderItem as OrderItemModel
 from models import Product as ProductModel
 from models import User
+from order_states import OrderStatus, transition_order
 from schemas.common import ApiResponse, ListData
 from schemas.order import OrderCreateRequest, OrderOut
 
@@ -237,11 +238,10 @@ def cancel_order(
 
     try:
         order = find_owned_order(db, id, current_user.id)
-        if order.status != 0:
-            raise HTTPException(
-                status_code=422,
-                detail="当前订单状态不可取消",
-            )
+        try:
+            transition_order(order, OrderStatus.CANCELLED)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
 
         for item in order.items:
             if item.product_id is None:
@@ -263,7 +263,6 @@ def cancel_order(
                     detail="订单商品不存在，无法恢复库存",
                 )
 
-        order.status = 4
         db.commit()
     except HTTPException:
         db.rollback()
@@ -275,5 +274,35 @@ def cancel_order(
     return {
         "code": 0,
         "message": "订单已取消",
+        "data": order_to_dict(order),
+    }
+
+
+@router.post("/{id}/pay", response_model=ApiResponse[OrderOut])
+def pay_order(
+    id: int = Path(ge=1),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Simulate payment by moving a pending order to paid and setting paid_at."""
+
+    try:
+        order = find_owned_order(db, id, current_user.id)
+        try:
+            transition_order(order, OrderStatus.PAID)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        order.paid_at = datetime.now(timezone.utc)
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise
+
+    return {
+        "code": 0,
+        "message": "模拟支付成功",
         "data": order_to_dict(order),
     }

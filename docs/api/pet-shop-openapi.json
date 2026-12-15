@@ -3,7 +3,7 @@
   "info": {
     "title": "宠物商店 API",
     "description": "宠物商店用户端与后台商品管理统一后端。",
-    "version": "1.4.0"
+    "version": "1.5.0"
   },
   "paths": {
     "/api/health": {
@@ -656,6 +656,55 @@
         "summary": "Cancel Order",
         "description": "Cancel a pending order and restore its reserved stock atomically.",
         "operationId": "cancel_order_api_orders__id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_OrderOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/pay": {
+      "post": {
+        "tags": [
+          "订单"
+        ],
+        "summary": "Pay Order",
+        "description": "Simulate payment by moving a pending order to paid and setting paid_at.",
+        "operationId": "pay_order_api_orders__id__pay_post",
         "security": [
           {
             "HTTPBearer": []

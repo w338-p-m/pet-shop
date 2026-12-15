@@ -290,6 +290,70 @@ def main() -> None:
     )
     check(status == 422, "cancelled order cannot be cancelled again")
 
+    request(
+        "POST",
+        "/api/cart",
+        {"product_id": 1, "quantity": 1},
+        token=user_token,
+    )
+    status, pay_order = request(
+        "POST",
+        "/api/orders",
+        {
+            "receiver_name": "Paid Receiver",
+            "receiver_phone": "13800138000",
+            "receiver_address": "Test address 321",
+        },
+        token=user_token,
+    )
+    paid_order_id = pay_order["data"]["id"]
+    status, paid = request(
+        "POST",
+        f"/api/orders/{paid_order_id}/pay",
+        token=user_token,
+    )
+    check(
+        status == 200
+        and paid["data"]["status"] == 1
+        and paid["data"]["paid_at"].endswith("Z"),
+        "simulated payment sets paid status and UTC paid_at",
+    )
+
+    status, paid_list = request(
+        "GET",
+        "/api/orders?status=1",
+        token=user_token,
+    )
+    check(
+        status == 200
+        and any(
+            listed["id"] == paid_order_id
+            for listed in paid_list["data"]["items"]
+        ),
+        "paid order appears in status filter",
+    )
+
+    status, pay_again = request(
+        "POST",
+        f"/api/orders/{paid_order_id}/pay",
+        token=user_token,
+    )
+    check(status == 422, "paid order cannot be paid again")
+
+    status, cancel_paid = request(
+        "POST",
+        f"/api/orders/{paid_order_id}/cancel",
+        token=user_token,
+    )
+    check(status == 422, "paid order cannot be cancelled")
+
+    status, forbidden_pay = request(
+        "POST",
+        f"/api/orders/{paid_order_id}/pay",
+        token=other_token,
+    )
+    check(status == 403, "user cannot pay another user's order")
+
     status, empty_order = request(
         "POST",
         "/api/orders",
