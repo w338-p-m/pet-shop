@@ -27,6 +27,7 @@ def request(
     body: dict | None = None,
     token: str | None = None,
     headers: dict[str, str] | None = None,
+    raw_body: str | None = None,
 ) -> tuple[int, dict]:
     def parse_payload(payload: str) -> dict:
         if not payload:
@@ -39,7 +40,10 @@ def request(
 
     data = None
     request_headers = dict(headers or {})
-    if body is not None:
+    if raw_body is not None:
+        data = raw_body.encode("utf-8")
+        request_headers["Content-Type"] = "application/json"
+    elif body is not None:
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         request_headers["Content-Type"] = "application/json"
     if token:
@@ -68,6 +72,23 @@ def check(condition: bool, message: str) -> None:
     print(f"PASS {passed:02d}: {message}")
 
 
+def check_error(
+    status: int,
+    payload: dict,
+    expected_status: int,
+    message: str,
+) -> None:
+    """Check both the HTTP status and the shared error envelope."""
+
+    check(
+        status == expected_status
+        and payload.get("code") == expected_status
+        and isinstance(payload.get("message"), str)
+        and "data" in payload,
+        message,
+    )
+
+
 def main() -> None:
     status, health = request("GET", "/api/health")
     check(status == 200 and health["code"] == 0, "health endpoint")
@@ -89,6 +110,14 @@ def main() -> None:
         "public list hides inactive products",
     )
 
+    status, invalid_page = request("GET", "/api/products?page=0")
+    check_error(
+        status,
+        invalid_page,
+        422,
+        "invalid pagination returns unified 422 envelope",
+    )
+
     status, filtered = request("GET", "/api/products?category_id=1")
     check(
         status == 200
@@ -97,6 +126,17 @@ def main() -> None:
             for item in filtered["data"]["items"]
         ),
         "category filter",
+    )
+
+    status, no_result = request(
+        "GET",
+        "/api/products?keyword=definitely-no-such-product",
+    )
+    check(
+        status == 200
+        and no_result["data"]["items"] == []
+        and no_result["data"]["total"] == 0,
+        "empty search result returns an empty list",
     )
 
     status, detail = request("GET", "/api/products/1")
@@ -108,17 +148,44 @@ def main() -> None:
     )
 
     status, missing = request("GET", "/api/products/99999")
-    check(status == 404 and missing["data"] is None, "missing product returns 404")
+    check_error(status, missing, 404, "missing product returns 404 envelope")
 
     status, invalid = request("GET", "/api/products/not-a-number")
-    check(status == 422 and invalid["code"] == 422, "invalid path returns 422")
+    check_error(status, invalid, 422, "invalid path returns 422 envelope")
+    check(
+        invalid["data"]["errors"][0]["field"] == "id",
+        "validation error identifies the path field",
+    )
 
     status, wrong_login = request(
         "POST",
         "/api/auth/login",
         {"username": "user1", "password": "wrong-password"},
     )
-    check(status == 401, "wrong password returns 401")
+    check_error(status, wrong_login, 401, "wrong password returns 401 envelope")
+
+    status, malformed_json = request(
+        "POST",
+        "/api/auth/login",
+        raw_body='{"username":',
+    )
+    check_error(
+        status,
+        malformed_json,
+        422,
+        "malformed JSON returns unified 422 envelope",
+    )
+    check(
+        malformed_json["data"]["errors"][0]["field"] == "body",
+        "malformed JSON reports body as the error field",
+    )
+
+    status, invalid_token = request(
+        "GET",
+        "/api/auth/me",
+        token="not-a-valid-jwt",
+    )
+    check_error(status, invalid_token, 401, "invalid token returns 401 envelope")
 
     username = f"smoke_{int(time.time() * 1000)}"
     status, registered = request(
@@ -133,6 +200,22 @@ def main() -> None:
     user_token = registered.get("data", {}).get("token")
     check(status == 200 and bool(user_token), "user registration and JWT")
 
+    status, duplicate_register = request(
+        "POST",
+        "/api/auth/register",
+        {
+            "username": username,
+            "password": "smoke123",
+            "nickname": "重复用户",
+        },
+    )
+    check_error(
+        status,
+        duplicate_register,
+        422,
+        "duplicate registration returns 422 envelope",
+    )
+
     status, current_user = request(
         "GET",
         "/api/auth/me",
@@ -145,6 +228,14 @@ def main() -> None:
 
     status, unauthenticated = request("GET", "/api/cart")
     check(status == 401, "cart requires login")
+
+    status, unauthenticated_orders = request("GET", "/api/orders")
+    check_error(
+        status,
+        unauthenticated_orders,
+        401,
+        "order list requires login",
+    )
 
     status, first_add = request(
         "POST",
@@ -253,6 +344,13 @@ def main() -> None:
         "order detail",
     )
 
+    status, missing_order = request(
+        "GET",
+        "/api/orders/999999",
+        token=user_token,
+    )
+    check_error(status, missing_order, 404, "missing order returns 404")
+
     other_login = request(
         "POST",
         "/api/auth/login",
@@ -265,6 +363,18 @@ def main() -> None:
         token=other_token,
     )
     check(status == 403, "user cannot read another user's order")
+
+    status, forbidden_cancel = request(
+        "POST",
+        f"/api/orders/{order_data['id']}/cancel",
+        token=other_token,
+    )
+    check_error(
+        status,
+        forbidden_cancel,
+        403,
+        "user cannot cancel another user's order",
+    )
 
     status, cancelled = request(
         "POST",
@@ -279,8 +389,21 @@ def main() -> None:
     status, stock_restored = request("GET", "/api/products/1")
     check(
         status == 200
-        and stock_restored["data"]["stock"] == stock_before["data"]["stock"],
-        "cancel restores stock",
+        and stock_restored["data"]["stock"] == stock_before["data"]["stock"]
+        and stock_restored["data"]["sales"] == stock_before["data"]["sales"],
+        "cancel restores stock and sales",
+    )
+
+    status, pay_cancelled = request(
+        "POST",
+        f"/api/orders/{order_data['id']}/pay",
+        token=user_token,
+    )
+    check_error(
+        status,
+        pay_cancelled,
+        422,
+        "cancelled order cannot be paid",
     )
 
     status, cancel_again = request(
@@ -354,6 +477,13 @@ def main() -> None:
     )
     check(status == 403, "user cannot pay another user's order")
 
+    status, missing_pay = request(
+        "POST",
+        "/api/orders/999999/pay",
+        token=user_token,
+    )
+    check_error(status, missing_pay, 404, "paying a missing order returns 404")
+
     status, empty_order = request(
         "POST",
         "/api/orders",
@@ -372,6 +502,17 @@ def main() -> None:
         token=user_token,
     )
     check(status == 403, "normal user is forbidden from admin API")
+
+    status, unauthenticated_admin = request(
+        "GET",
+        "/api/admin/products",
+    )
+    check_error(
+        status,
+        unauthenticated_admin,
+        401,
+        "admin API requires login",
+    )
 
     status, admin_login = request(
         "POST",

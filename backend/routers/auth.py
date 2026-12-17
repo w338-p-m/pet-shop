@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -67,7 +68,11 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         role="user",
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as error:
+        db.rollback()
+        raise HTTPException(status_code=422, detail="用户名已存在") from error
     db.refresh(user)
 
     return {

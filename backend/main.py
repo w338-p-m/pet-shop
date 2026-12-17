@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
 # Create the application that Uvicorn loads through "main:app".
 app = FastAPI(
     title="宠物商店 API",
-    version="1.5.0",
+    version="1.5.1",
     description="宠物商店用户端与后台商品管理统一后端。",
     lifespan=lifespan,
 )
@@ -93,11 +93,17 @@ async def validation_error_handler(
 ) -> JSONResponse:
     """Return field-level validation details with HTTP status 422."""
 
+    def field_name(location: tuple) -> str:
+        parts = list(location)
+        if parts and parts[0] in {"body", "query", "path", "header"}:
+            parts = parts[1:]
+        if not parts or all(isinstance(part, int) for part in parts):
+            return "body"
+        return ".".join(str(part) for part in parts)
+
     errors = [
         {
-            "field": ".".join(
-                str(part) for part in error["loc"] if part != "body"
-            ),
+            "field": field_name(error["loc"]),
             "message": error["msg"],
         }
         for error in exc.errors()

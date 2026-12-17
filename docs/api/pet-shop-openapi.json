@@ -3,7 +3,7 @@
   "info": {
     "title": "宠物商店 API",
     "description": "宠物商店用户端与后台商品管理统一后端。",
-    "version": "1.5.0"
+    "version": "1.5.1"
   },
   "paths": {
     "/api/health": {
