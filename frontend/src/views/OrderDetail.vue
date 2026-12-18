@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getOrder, cancelOrder } from '../api/order'
+import { toastError } from '../utils/error'
 
 const route = useRoute()
 const router = useRouter()
@@ -46,7 +47,7 @@ async function cancel() {
     order.value = await cancelOrder(order.value.id)
     ElMessage.success('订单已取消')
   } catch (e) {
-    ElMessage.error(e.response?.data?.message || e.message || '取消失败')
+    toastError(e, '取消失败')
   } finally {
     cancelling.value = false
   }

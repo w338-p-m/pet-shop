@@ -21,6 +21,7 @@ const routes = [
   { path: '/orders/:id', name: 'order', component: OrderDetail, meta: { requiresAuth: true } },
   { path: '/orders/:id/pay', name: 'pay', component: Pay, meta: { requiresAuth: true } },
   { path: '/login', name: 'login', component: Login },
+  { path: '/:pathMatch(.*)*', redirect: '/' },
   // 后台路由：/admin/login + /admin（布局）→ products / orders / users / stats
   ...adminRoutes,
 ]

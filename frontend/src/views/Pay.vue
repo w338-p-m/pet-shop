@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getOrder, payOrder } from '../api/order'
+import { toastError } from '../utils/error'
 
 const route = useRoute()
 const router = useRouter()
@@ -37,7 +38,7 @@ async function pay() {
     paid.value = true
     ElMessage.success('支付成功')
   } catch (e) {
-    ElMessage.error(e.response?.data?.message || e.message || '支付失败')
+    toastError(e, '支付失败')
   } finally {
     paying.value = false
   }

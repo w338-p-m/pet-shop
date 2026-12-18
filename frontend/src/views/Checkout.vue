@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useCartStore } from '../stores/cart'
 import { createOrder } from '../api/order'
+import { toastError } from '../utils/error'
 
 const router = useRouter()
 const cart = useCartStore()
@@ -51,7 +52,7 @@ async function submit() {
     ElMessage.success('下单成功')
     router.replace(`/orders/${order.id}`)
   } catch (e) {
-    ElMessage.error(e.response?.data?.message || e.message || '下单失败')
+    toastError(e, '下单失败')
   } finally {
     submitting.value = false
   }

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
 import { register as apiRegister } from '../api/auth'
+import { toastError } from '../utils/error'
 
 const router = useRouter()
 const route = useRoute()
@@ -48,8 +49,7 @@ async function submit() {
     }
     router.replace(route.query.redirect || '/')
   } catch (e) {
-    const msg = e.response?.data?.message || e.message || '操作失败'
-    ElMessage.error(msg)
+    toastError(e, '登录失败')
   } finally {
     loading.value = false
   }
