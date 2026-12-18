@@ -1,8 +1,8 @@
 # 宠物商店用户端接口清单
 
-契约版本：`v1.5`（2026-12-17 联调与错误边界加固）
+契约版本：`v1.6`（2026-12-18 M2 交易闭环）
 
-服务版本：`1.5.1`
+服务版本：`1.6.0`
 
 ## 全局约定
 
@@ -567,10 +567,45 @@ Authorization: Bearer <token>
 - 并发注册相同用户名时只有一次成功，其余请求返回 `422`
 - 多商品下单任一库存不足时，订单、库存和销量修改整体回滚
 
+## 后台订单与用户
+
+以下接口需要 `admin` 角色，普通用户返回 `403`。
+
+### 后台订单列表
+
+```http
+GET /api/admin/orders?status=1&page=1&size=10
+Authorization: Bearer <admin-token>
+```
+
+返回所有用户订单，并按订单 ID 倒序排列。每项包含订单明细快照，以及 `user_id`、`username`、`nickname`。
+
+### 后台发货
+
+```http
+POST /api/admin/orders/{id}/ship
+Authorization: Bearer <admin-token>
+```
+
+仅允许将“已支付”订单迁移为“已发货”。成功后状态为 `2`；待支付、已取消或重复发货都会返回 `422`。
+
+### 后台用户列表
+
+```http
+GET /api/admin/users?page=1&size=10&keyword=&role=
+Authorization: Bearer <admin-token>
+```
+
+只读返回用户资料，不包含 `password_hash`。列表同样使用 `{items, total, page, size}`。
+
 ## 尚未实现
 
 以下功能仍按项目计划后续实现：
 
 - `POST /api/upload`
 
-后台订单、用户和统计接口由成员 C 负责，不在本文件范围内。
+M2 演示主流程已经可以通过：
+
+```text
+注册 → 登录 → 加入购物车 → 下单 → 模拟支付 → 管理员发货
+```

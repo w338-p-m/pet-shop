@@ -62,6 +62,8 @@ python scripts/export_openapi.py
 - `GET /api/orders`、`GET /api/orders/{id}`
 - `POST /api/orders/{id}/cancel`（回滚库存和销量）
 - `POST /api/orders/{id}/pay`（模拟支付、写入 UTC `paid_at`）
+- `GET /api/admin/orders`、`POST /api/admin/orders/{id}/ship`
+- `GET /api/admin/users`（只读，不返回密码哈希）
 
 购物车已持久化到 SQLite；同一用户和商品只有一条记录，重复加入会累加数量。
 

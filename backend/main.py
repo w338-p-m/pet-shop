@@ -8,7 +8,16 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from routers import admin_products, auth, cart, health, orders, products
+from routers import (
+    admin_orders,
+    admin_products,
+    admin_users,
+    auth,
+    cart,
+    health,
+    orders,
+    products,
+)
 from seed import init_database
 
 
@@ -25,7 +34,7 @@ async def lifespan(app: FastAPI):
 # Create the application that Uvicorn loads through "main:app".
 app = FastAPI(
     title="宠物商店 API",
-    version="1.5.1",
+    version="1.6.0",
     description="宠物商店用户端与后台商品管理统一后端。",
     lifespan=lifespan,
 )
@@ -57,7 +66,9 @@ app.include_router(products.router)
 app.include_router(auth.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
+app.include_router(admin_orders.router)
 app.include_router(admin_products.router)
+app.include_router(admin_users.router)
 
 
 @app.get("/")

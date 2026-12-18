@@ -525,6 +525,107 @@ def main() -> None:
         "admin login",
     )
 
+    status, forbidden_admin_orders = request(
+        "GET",
+        "/api/admin/orders",
+        token=user_token,
+    )
+    check_error(
+        status,
+        forbidden_admin_orders,
+        403,
+        "normal user cannot list all orders",
+    )
+
+    status, admin_paid_orders = request(
+        "GET",
+        "/api/admin/orders?status=1",
+        token=admin_token,
+    )
+    check(
+        status == 200
+        and any(
+            listed["id"] == paid_order_id
+            for listed in admin_paid_orders["data"]["items"]
+        ),
+        "admin sees paid order with customer identity",
+    )
+
+    status, forbidden_ship = request(
+        "POST",
+        f"/api/admin/orders/{paid_order_id}/ship",
+        token=user_token,
+    )
+    check_error(
+        status,
+        forbidden_ship,
+        403,
+        "normal user cannot ship an order",
+    )
+
+    status, shipped = request(
+        "POST",
+        f"/api/admin/orders/{paid_order_id}/ship",
+        token=admin_token,
+    )
+    check(
+        status == 200
+        and shipped["data"]["status"] == 2
+        and shipped["data"]["username"] == username,
+        "admin ships a paid order",
+    )
+
+    status, user_sees_shipped = request(
+        "GET",
+        f"/api/orders/{paid_order_id}",
+        token=user_token,
+    )
+    check(
+        status == 200 and user_sees_shipped["data"]["status"] == 2,
+        "customer sees shipped status",
+    )
+
+    status, shipped_again = request(
+        "POST",
+        f"/api/admin/orders/{paid_order_id}/ship",
+        token=admin_token,
+    )
+    check_error(
+        status,
+        shipped_again,
+        422,
+        "shipped order cannot be shipped again",
+    )
+
+    status, shipped_list = request(
+        "GET",
+        "/api/admin/orders?status=2",
+        token=admin_token,
+    )
+    check(
+        status == 200
+        and any(
+            listed["id"] == paid_order_id
+            for listed in shipped_list["data"]["items"]
+        ),
+        "shipped order appears in admin status filter",
+    )
+
+    status, admin_users = request(
+        "GET",
+        "/api/admin/users?page=1&size=100",
+        token=admin_token,
+    )
+    check(
+        status == 200
+        and admin_users["data"]["total"] >= 3
+        and all(
+            "password_hash" not in user
+            for user in admin_users["data"]["items"]
+        ),
+        "read-only admin user list hides password hashes",
+    )
+
     status, admin_list = request(
         "GET",
         "/api/admin/products?page=1&size=100",
