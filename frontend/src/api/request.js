@@ -1,7 +1,9 @@
 import axios from 'axios'
 
 const request = axios.create({
-  baseURL: '/api',
+  // Local development uses the Vite proxy; production sets the backend URL
+  // including /api, for example https://pet-shop-api.onrender.com/api.
+  baseURL: import.meta.env.VITE_API_BASE || '/api',
   timeout: 8000,
 })
 

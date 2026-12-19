@@ -100,3 +100,6 @@ DATABASE_URL=sqlite:///./pet_shop.db
 ```
 
 部署前必须替换开发用 JWT 密钥。
+
+生产部署说明见仓库根目录的 [DEPLOYMENT.md](../DEPLOYMENT.md)。程序会同时支持
+本地 SQLite 与 Render 的 PostgreSQL 连接串。

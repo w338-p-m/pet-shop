@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: pet-shop-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pet-shop-db
+          property: connectionString
+      - key: ALLOWED_ORIGINS
+        sync: false
+
+databases:
+  - name: pet-shop-db
+    databaseName: pet_shop
+    user: pet_shop
+    plan: free

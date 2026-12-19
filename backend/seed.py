@@ -49,8 +49,27 @@ def init_database() -> None:
     with SessionLocal() as db:
         category_count = db.scalar(select(func.count(Category.id))) or 0
         if category_count == 0:
-            db.add_all(Category(**item) for item in CATEGORY_SEED)
+            # Let the database generate primary keys so PostgreSQL sequences
+            # are advanced correctly for later admin-created records.
+            db.add_all(
+                Category(
+                    name=item["name"],
+                    sort=item["sort"],
+                    icon=item["icon"],
+                )
+                for item in CATEGORY_SEED
+            )
             db.commit()
+
+        categories = db.scalars(select(Category)).all()
+        category_id_map = {
+            seed_item["id"]: next(
+                category.id
+                for category in categories
+                if category.name == seed_item["name"]
+            )
+            for seed_item in CATEGORY_SEED
+        }
 
         product_count = db.scalar(select(func.count(Product.id))) or 0
         if product_count == 0:
@@ -58,8 +77,7 @@ def init_database() -> None:
             created_at = datetime.fromisoformat("2026-12-07T00:00:00+00:00")
             db.add_all(
                 Product(
-                    id=product_id,
-                    category_id=category_id,
+                    category_id=category_id_map[category_id],
                     name=name,
                     subtitle=subtitle,
                     price=price,

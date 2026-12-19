@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -22,6 +23,21 @@ from seed import init_database
 
 
 BASE_DIR = Path(__file__).resolve().parent
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        ",".join(
+            [
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "http://localhost:5175",
+                "http://127.0.0.1:5175",
+            ]
+        ),
+    ).split(",")
+    if origin.strip()
+]
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -34,7 +50,7 @@ async def lifespan(app: FastAPI):
 # Create the application that Uvicorn loads through "main:app".
 app = FastAPI(
     title="宠物商店 API",
-    version="1.6.0",
+    version="1.7.0",
     description="宠物商店用户端与后台商品管理统一后端。",
     lifespan=lifespan,
 )
@@ -43,13 +59,8 @@ app = FastAPI(
 # These origins let the frontend call this backend from a browser.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:5175",
-        "http://127.0.0.1:5175",
-    ],
-    allow_credentials=True,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=ALLOWED_ORIGINS != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -10,6 +10,9 @@ sqlalchemy>=2.0,<3
 # 从 .env 加载环境变量
 python-dotenv
 
+# PostgreSQL 驱动（Render 线上数据库）
+psycopg[binary]>=3.1,<4
+
 # 密码哈希
 bcrypt>=4,<6
 

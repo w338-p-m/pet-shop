@@ -86,6 +86,9 @@ uvicorn app:app --reload --port 8000
 
 打开 <http://127.0.0.1:8000/docs> 可看到自动生成的接口文档。
 
+生产部署配置见 [DEPLOYMENT.md](DEPLOYMENT.md)。仓库根目录的 `render.yaml`
+会创建免费 Python Web Service 和 Render Postgres。
+
 ### 测试账号
 
 | 账号 | 密码 | 角色 | 说明 |

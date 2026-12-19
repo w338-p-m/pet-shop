@@ -16,18 +16,26 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL",
     f"sqlite:///{DATABASE_PATH.as_posix()}",
 )
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql://",
+        "postgresql+psycopg://",
+        1,
+    )
+
+IS_SQLITE = DATABASE_URL.startswith("sqlite")
 
 engine = create_engine(
     DATABASE_URL,
     connect_args=(
         {"check_same_thread": False, "timeout": 30}
-        if DATABASE_URL.startswith("sqlite")
+        if IS_SQLITE
         else {}
     ),
+    pool_pre_ping=True,
 )
 
 
-@event.listens_for(engine, "connect")
 def enable_sqlite_foreign_keys(dbapi_connection, connection_record):
     """SQLite does not enforce foreign keys unless this pragma is enabled."""
 
@@ -36,6 +44,10 @@ def enable_sqlite_foreign_keys(dbapi_connection, connection_record):
     cursor.execute("PRAGMA busy_timeout = 30000")
     cursor.execute("PRAGMA journal_mode = WAL")
     cursor.close()
+
+
+if IS_SQLITE:
+    event.listen(engine, "connect", enable_sqlite_foreign_keys)
 
 
 SessionLocal = sessionmaker(
