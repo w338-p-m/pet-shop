@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     host: '127.0.0.1',
+    allowedHosts: true,  // 允许 cloudflared 等隧道的 Host 头
     port: 5175,
     proxy: {
       '/api': {
