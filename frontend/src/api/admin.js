@@ -90,3 +90,26 @@ request.interceptors.response.use(
     return Promise.reject(err)
   }
 )
+
+// ---------------------------------------------------------------------------
+// 后台订单（A 的接口：GET /api/admin/orders?status=&page=&size=，POST /api/admin/orders/{id}/ship）
+export async function listAdminOrders({ page = 1, size = 10, status } = {}) {
+  const { data } = await request.get('/admin/orders', {
+    params: { page, size, status: status === undefined ? undefined : status },
+  })
+  return data.data // { items, total, page, size }；items 里带 username/nickname + items 明细
+}
+
+export async function shipOrder(id) {
+  const { data } = await request.post(`/admin/orders/${id}/ship`)
+  return data.data
+}
+
+// ---------------------------------------------------------------------------
+// 后台用户（只读）：GET /api/admin/users?page=&size=&keyword=&role=
+export async function listUsers({ page = 1, size = 10, keyword, role } = {}) {
+  const { data } = await request.get('/admin/users', {
+    params: { page, size, keyword: keyword || undefined, role: role || undefined },
+  })
+  return data.data
+}

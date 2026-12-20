@@ -22,13 +22,13 @@ export const adminRoutes = [
       {
         path: 'orders',
         name: 'AdminOrders',
-        component: () => import('../views/admin/Placeholder.vue'),
+        component: () => import('../views/admin/OrderList.vue'),
         meta: { title: '订单管理' },
       },
       {
         path: 'users',
         name: 'AdminUsers',
-        component: () => import('../views/admin/Placeholder.vue'),
+        component: () => import('../views/admin/UserList.vue'),
         meta: { title: '用户管理' },
       },
       {

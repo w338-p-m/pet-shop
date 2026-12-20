@@ -20,6 +20,7 @@ import {
   listProducts,
   updateProductStatus,
 } from '../../api/admin'
+import ProductDialog from './ProductDialog.vue'
 
 const keyword = ref('')
 const categoryId = ref('')
@@ -30,6 +31,19 @@ const rows = ref([])
 const total = ref(0)
 const loading = ref(false)
 const categories = ref([])
+const dialogVisible = ref(false)
+const editing = ref(null)
+function openCreate() {
+  editing.value = null
+  dialogVisible.value = true
+}
+function openEdit(row) {
+  editing.value = row
+  dialogVisible.value = true
+}
+function onSaved() {
+  load()
+}
 
 function formatPrice(yuan) {
   if (yuan === null || yuan === undefined) return '-'
@@ -123,7 +137,7 @@ onMounted(async () => {
         <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="String(c.id)" />
       </el-select>
       <el-button type="primary" @click="search">查询</el-button>
-      <el-button @click="ElMessage.info('新增弹窗排期 12/10')">新增商品</el-button>
+      <el-button type="success" @click="openCreate">新增商品</el-button>
     </div>
 
     <el-table v-loading="loading" :data="rows" border empty-text="还没有商品" style="width: 100%">
@@ -147,9 +161,7 @@ onMounted(async () => {
       </el-table-column>
       <el-table-column fixed="right" label="操作" width="190">
         <template #default="{ row }">
-          <el-button link type="primary" @click="ElMessage.info('编辑弹窗排期 12/10')">
-            编辑
-          </el-button>
+          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
           <el-button link type="warning" @click="toggleStatus(row)">
             {{ row.status === 1 ? '下架' : '上架' }}
           </el-button>
@@ -157,6 +169,13 @@ onMounted(async () => {
         </template>
       </el-table-column>
     </el-table>
+
+    <ProductDialog
+      v-model="dialogVisible"
+      :product="editing"
+      :categories="categories"
+      @saved="onSaved"
+    />
 
     <div class="pager">
       <el-pagination
