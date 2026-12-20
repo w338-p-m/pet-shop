@@ -34,7 +34,7 @@ export const adminRoutes = [
       {
         path: 'stats',
         name: 'AdminStats',
-        component: () => import('../views/admin/Placeholder.vue'),
+        component: () => import('../views/admin/Stats.vue'),
         meta: { title: '数据统计' },
       },
     ],

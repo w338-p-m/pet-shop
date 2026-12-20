@@ -5,6 +5,8 @@ import { ElMessage } from 'element-plus'
 import { useCartStore } from '../stores/cart'
 import { createOrder } from '../api/order'
 import { toastError } from '../utils/error'
+import { addToServerCart, clearServerCart } from '../api/cart'
+import { USE_MOCK } from '../mock/products'
 
 const router = useRouter()
 const cart = useCartStore()
@@ -47,6 +49,14 @@ async function submit() {
 
   submitting.value = true
   try {
+    // 联调修复（C）：后端下单是从「服务端购物车」扣库存的，
+    // 而本页购物车在 Pinia/localStorage 里 —— 下单前先把它同步到 /api/cart。
+    if (!USE_MOCK) {
+      await clearServerCart()
+      for (const it of cart.items) {
+        await addToServerCart(it.id, it.qty)
+      }
+    }
     const order = await createOrder({ ...form })
     cart.clear()
     ElMessage.success('下单成功')
