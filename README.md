@@ -4,7 +4,7 @@
 
 > 课程项目 · 三人小组 · 2026 年秋季学期
 
-## 当前进度（2026-12-20 合并后）
+## 当前进度（2026-12-21）
 
 | 模块 | 状态 | 说明 |
 | --- | --- | --- |
@@ -18,7 +18,7 @@
 | 管理端 · 新增 / 编辑弹窗 | ✅ 已完成 | 新增/编辑共用一个对话框，表单校验，价格元→分 |
 | 管理端 · 订单管理 | ✅ 已完成 | 状态筛选、分页、展开看明细、发货（仅已支付订单） |
 | 管理端 · 用户管理 | ✅ 已完成 | 只读列表，关键词/角色筛选，分页 |
-| 管理端 · 统计 | ⬜ 待做 | P1 |
+| 管理端 · 统计 | ✅ 已完成 | 商品数/在售/订单/待发货/销售额/用户数（用现有列表接口汇总） |
 | 接口测试 | ✅ 66 项集成检查 + 3 项订单状态机测试通过 | `backend/tests/smoke_api.py`、`order_state_test.py` |
 | 部署 | 🚧 配置已就绪 | `render.yaml` + `DEPLOYMENT.md`，尚未实际上线 |
 
@@ -142,3 +142,14 @@ python backend/tests/smoke_api.py
 ## License
 
 MIT
+
+## 文档
+
+| 文档 | 说明 |
+| --- | --- |
+| [docs/TEST-REPORT.md](docs/TEST-REPORT.md) | 测试报告（15 条冒烟用例 + 缺陷记录 + 结论） |
+| [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md) | 5 分钟演示脚本（含可能被问到的问题） |
+| [docs/PPT-OUTLINE.md](docs/PPT-OUTLINE.md) | PPT 10 页大纲 |
+| [docs/DEPLOY-RUNBOOK.md](docs/DEPLOY-RUNBOOK.md) | 部署 Runbook（Render / 公开仓库） |
+| [docs/协作约定.md](docs/协作约定.md) | 分支 / 目录归属 / 合并注意 |
+| [docs/api/pet-shop-openapi.json](docs/api/pet-shop-openapi.json) | 接口契约（OpenAPI 3.0） |
