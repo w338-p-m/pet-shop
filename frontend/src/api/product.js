@@ -1,16 +1,29 @@
 import request from './request'
-import { USE_MOCK, mockQuery, mockCategories } from '../mock/products'
+import { USE_MOCK, mockQuery, mockDetail, mockCategories } from '../mock/products'
 import { resolveAssetUrl } from './asset'
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms))
 
-function toView(product) {
-  if (!product) return product
+// ---------- 联调适配层 ----------
+// 后端字段：price 单位是"分"、category_id、main_image、description
+// 前端页面用的是：price 元、categoryId、emoji、desc
+// 规则：页面一行不改，只在这一层做转换
+const toYuan = (fen) => Number(fen || 0) / 100
+
+function normalizeProduct(p) {
+  if (!p) return p
   return {
-    ...product,
-    categoryId: product.category_id,
-    price: typeof product.price === 'number' ? product.price / 100 : product.price,
-    mainImage: resolveAssetUrl(product.main_image),
+    id: p.id,
+    name: p.name,
+    subtitle: p.subtitle || '',
+    categoryId: p.category_id ?? p.categoryId ?? 0,
+    price: toYuan(p.price),
+    stock: p.stock ?? 0,
+    sales: p.sales ?? 0,
+    emoji: p.emoji || '🐾',
+    image: resolveAssetUrl(p.main_image || p.image || ''),
+    mainImage: resolveAssetUrl(p.main_image),
+    desc: p.description || p.desc || '',
   }
 }
 
@@ -31,6 +44,15 @@ export async function getProducts({ page = 1, size = 6, categoryId, keyword } = 
   const { data } = await request.get('/products', {
     params: { page, size, category_id: categoryId, keyword },
   })
-  const payload = data.data
-  return { ...payload, items: payload.items.map(toView) }
+  const pageData = data.data
+  return { ...pageData, items: (pageData.items || []).map(normalizeProduct) }
+}
+
+export async function getProduct(id) {
+  if (USE_MOCK) {
+    await delay()
+    return mockDetail(id)
+  }
+  const { data } = await request.get(`/products/${id}`)
+  return normalizeProduct(data.data)
 }
