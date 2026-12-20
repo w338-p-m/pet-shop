@@ -35,3 +35,6 @@ Thumbs.db
 logs/
 *.log
 npm-debug.log*
+*.db-shm
+*.db-wal
+*.sqlite
