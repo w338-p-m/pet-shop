@@ -1,4 +1,6 @@
-export const USE_MOCK = true
+// Production uses the real backend by default. Local developers can opt in
+// with VITE_USE_MOCK=true.
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
 export const mockCategories = [
   { id: 1, name: '猫粮' },

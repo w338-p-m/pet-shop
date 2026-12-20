@@ -70,9 +70,14 @@ https://你的后端域名/openapi.json
 
 ```text
 VITE_API_BASE=https://你的后端域名/api
+VITE_USE_MOCK=false
 ```
 
 修改环境变量后需要重新构建前端。
+
+后端返回的 `main_image` 可能是 `/static/...` 相对地址。前端 API 适配层会
+根据 `VITE_API_BASE` 自动转换到后端域名；本地开发则由 Vite 代理
+`/api`、`/static` 和 `/uploads` 到 `http://127.0.0.1:8000`。
 
 ## 免费实例限制
 

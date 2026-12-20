@@ -2,6 +2,7 @@
 // 复用 B 的 axios 实例（baseURL = /api，自动带 Bearer token），所以这里路径不写 /api 前缀。
 // 后端统一返回 {code, message, data}，这里 unwrap 成 data 直接给页面用。
 import request from './request'
+import { resolveAssetUrl } from './asset'
 
 // 后端字段是 snake_case（category_id / main_image），页面里用 camelCase（categoryId）
 // 转换只放在这一层，B 的页面不用改。
@@ -10,6 +11,7 @@ function toView(p) {
   return {
     ...p,
     categoryId: p.category_id,
+    mainImage: resolveAssetUrl(p.main_image),
     // 后端 price 单位是「分」，页面按元显示
     price: typeof p.price === 'number' ? p.price / 100 : p.price,
   }
