@@ -39,9 +39,11 @@ python -m uvicorn main:app --reload --port 8000
 ```powershell
 python tests/smoke_api.py
 python -m unittest tests/order_state_test.py
+python tests/query_performance_test.py
 ```
 
 脚本覆盖健康检查、认证、商品分页筛选、购物车、后台 CRUD、权限、错误码和 CORS。
+性能检查覆盖复合索引命中情况和固定查询次数；详见 [PERFORMANCE.md](./PERFORMANCE.md)。
 
 重新导出最新接口契约：
 

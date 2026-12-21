@@ -119,6 +119,12 @@ python backend/tests/smoke_api.py
 
 覆盖：登录注册、商品分页筛选、购物车与订单事务、支付/取消状态机、后台增删改、越权、401/403/404/422、并发防超卖和 CORS。
 
+性能与索引检查：
+
+```bash
+python backend/tests/query_performance_test.py
+```
+
 ## 团队分工
 
 | 成员 | 负责 |

@@ -50,7 +50,7 @@ async def lifespan(app: FastAPI):
 # Create the application that Uvicorn loads through "main:app".
 app = FastAPI(
     title="宠物商店 API",
-    version="1.7.0",
+    version="1.8.0",
     description="宠物商店用户端与后台商品管理统一后端。",
     lifespan=lifespan,
 )

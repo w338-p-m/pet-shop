@@ -45,6 +45,10 @@ def init_database() -> None:
     """Create tables and insert seed data only when the database is empty."""
 
     Base.metadata.create_all(bind=engine)
+    # create_all skips existing tables, so create newly added indexes explicitly.
+    for table in Base.metadata.sorted_tables:
+        for index in table.indexes:
+            index.create(bind=engine, checkfirst=True)
 
     with SessionLocal() as db:
         category_count = db.scalar(select(func.count(Category.id))) or 0
