@@ -12,3 +12,6 @@ __pycache__/
 
 # VS Code 本地配置
 .vscode/
+
+# User-uploaded files are runtime data
+uploads/

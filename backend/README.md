@@ -40,6 +40,7 @@ python -m uvicorn main:app --reload --port 8000
 python tests/smoke_api.py
 python -m unittest tests/order_state_test.py
 python tests/query_performance_test.py
+python tests/security_test.py
 ```
 
 脚本覆盖健康检查、认证、商品分页筛选、购物车、后台 CRUD、权限、错误码和 CORS。
@@ -66,6 +67,7 @@ python scripts/export_openapi.py
 - `POST /api/orders/{id}/pay`（模拟支付、写入 UTC `paid_at`）
 - `GET /api/admin/orders`、`POST /api/admin/orders/{id}/ship`
 - `GET /api/admin/users`（只读，不返回密码哈希）
+- `POST /api/upload`（管理员图片上传，2 MB、真实图片校验、随机文件名）
 
 购物车已持久化到 SQLite；同一用户和商品只有一条记录，重复加入会累加数量。
 

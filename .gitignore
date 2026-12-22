@@ -23,6 +23,7 @@ __pycache__/
 *.db-journal
 *.db-wal
 *.sqlite3
+backend/uploads/
 
 # 编辑器 / 系统
 .idea/

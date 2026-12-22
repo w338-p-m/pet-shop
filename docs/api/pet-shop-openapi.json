@@ -3,7 +3,7 @@
   "info": {
     "title": "宠物商店 API",
     "description": "宠物商店用户端与后台商品管理统一后端。",
-    "version": "1.8.0"
+    "version": "1.9.0"
   },
   "paths": {
     "/api/health": {
@@ -1275,6 +1275,51 @@
         }
       }
     },
+    "/api/upload": {
+      "post": {
+        "tags": [
+          "上传"
+        ],
+        "summary": "Upload Image",
+        "description": "Allow administrators to upload a validated image up to 2 MB.",
+        "operationId": "upload_image_api_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_image_api_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -1918,6 +1963,21 @@
           "data"
         ],
         "title": "ApiResponse[dict]"
+      },
+      "Body_upload_image_api_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_image_api_upload_post"
       },
       "CartItem": {
         "properties": {

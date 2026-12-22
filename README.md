@@ -19,7 +19,7 @@
 | 管理端 · 订单管理 | ✅ 已完成 | 状态筛选、分页、展开看明细、发货（仅已支付订单） |
 | 管理端 · 用户管理 | ✅ 已完成 | 只读列表，关键词/角色筛选，分页 |
 | 管理端 · 统计 | ✅ 已完成 | 商品数/在售/订单/待发货/销售额/用户数（用现有列表接口汇总） |
-| 接口测试 | ✅ 66 项集成检查 + 3 项订单状态机测试通过 | `backend/tests/smoke_api.py`、`order_state_test.py` |
+| 接口测试 | ✅ 集成、状态机、性能与安全检查通过 | `backend/tests/` |
 | 部署 | 🚧 配置已就绪 | `render.yaml` + `DEPLOYMENT.md`，尚未实际上线 |
 
 ## 技术栈
@@ -123,6 +123,7 @@ python backend/tests/smoke_api.py
 
 ```bash
 python backend/tests/query_performance_test.py
+python backend/tests/security_test.py
 ```
 
 ## 团队分工

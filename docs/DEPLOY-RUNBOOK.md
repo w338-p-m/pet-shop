@@ -162,6 +162,7 @@ https://pet-shop-web.onrender.com,http://localhost:5175,http://127.0.0.1:5175
 | 后端 500，日志 `psycopg` 相关 | 没装 `psycopg[binary]` | `requirements.txt` 里已有；确认 Build 用的是 `pip install -r requirements.txt` |
 | 想更新代码 | Public Git Repository **不支持自动部署** | Render 页面 → Manual Deploy → Deploy latest commit。push 新代码后手动点一下 |
 | 免费 Postgres 到期 | 30 天（约 1/19） | 够用到 12/31；之后换个库或重建 |
+| 上传图片重启后消失 | Render 免费 Web 文件系统为临时存储 | 仅影响上传图片；演示前重新上传，长期使用需持久磁盘/对象存储 |
 
 ---
 

@@ -18,3 +18,7 @@ bcrypt>=4,<6
 
 # JWT 签发和验证
 python-jose[cryptography]>=3.3,<4
+
+# 上传表单解析和图片内容验证
+python-multipart>=0.0.9
+pillow>=11,<14
