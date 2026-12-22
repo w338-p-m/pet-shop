@@ -76,7 +76,17 @@ onMounted(async () => {
       </button>
     </div>
 
-    <p v-if="loading" class="hint">加载中…</p>
+    <div v-if="loading" class="grid">
+      <el-skeleton v-for="i in 6" :key="i" animated>
+        <template #template>
+          <el-skeleton-item variant="image" style="width: 100%; height: 140px" />
+          <div style="padding: 12px 14px">
+            <el-skeleton-item variant="h3" style="width: 80%" />
+            <el-skeleton-item variant="text" style="width: 45%; margin-top: 10px" />
+          </div>
+        </template>
+      </el-skeleton>
+    </div>
     <p v-else-if="products.length === 0" class="hint">没有找到商品，换个关键词试试</p>
 
     <div v-else class="grid">
@@ -121,4 +131,13 @@ onMounted(async () => {
 .pager button { padding: 6px 14px; border: 1px solid #d9d9d9; border-radius: 6px; background: #fff; cursor: pointer; }
 .pager button:disabled { color: #bbb; cursor: not-allowed; }
 .pageinfo { font-size: 13px; color: #666; }
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .search input { width: 100%; flex: 1; }
+}
 </style>

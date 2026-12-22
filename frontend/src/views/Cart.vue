@@ -126,4 +126,13 @@ function checkout() {
 .count { color: #888; font-size: 14px; }
 .total { font-size: 15px; }
 .total b { color: #d4380d; font-size: 22px; }
+
+@media (max-width: 760px) {
+  .row { grid-template-columns: 1fr; gap: 6px; padding: 12px 14px; }
+  .head { display: none; }
+  .col-price::before { content: "单价 "; color: #999; }
+  .col-sub { text-align: left; }
+  .footer { flex-direction: column; align-items: stretch; gap: 10px; }
+  .sum { flex-wrap: wrap; justify-content: space-between; }
+}
 </style>

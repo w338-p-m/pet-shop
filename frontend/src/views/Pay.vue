@@ -32,6 +32,7 @@ async function load(id) {
 watch(() => route.params.id, (id) => load(id), { immediate: true })
 
 async function pay() {
+  if (paying.value) return
   paying.value = true
   try {
     order.value = await payOrder(order.value.id)

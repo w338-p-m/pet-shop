@@ -39,6 +39,7 @@ const rules = {
 const totalYuan = computed(() => (cart.total / 1).toFixed(2))
 
 async function submit() {
+  if (submitting.value) return
   if (cart.items.length === 0) {
     ElMessage.warning('购物车是空的')
     return
@@ -143,4 +144,10 @@ async function submit() {
 .form-box { border: 1px solid #f0f0f0; border-radius: 10px; padding: 18px; }
 .form-box h3 { margin: 0 0 14px; font-size: 15px; color: #666; }
 .submit { width: 100%; }
+
+@media (max-width: 860px) {
+  .cols { grid-template-columns: 1fr; }
+  .line { grid-template-columns: 40px 1fr auto; }
+  .line .sub { display: none; }
+}
 </style>
