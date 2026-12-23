@@ -167,7 +167,11 @@ MIT
 
 | 文档 | 说明 |
 | --- | --- |
-| [docs/TEST-REPORT.md](docs/TEST-REPORT.md) | 测试报告（15 条冒烟用例 + 缺陷记录 + 结论） |
+| [docs/TEST-REPORT.md](docs/TEST-REPORT.md) | 测试报告定稿（15 条冒烟用例 + 线上回归 + 兼容性 + 7 条缺陷） |
+| [docs/TEST-REPORT.pdf](docs/TEST-REPORT.pdf) | 测试报告 PDF（4 页） |
+| [docs/宠物商店-答辩PPT.pptx](docs/宠物商店-答辩PPT.pptx) | 答辩 PPT · 10 页（真实截图 + 讲者备注） |
+| [docs/screenshots/](docs/screenshots/) | 三端兼容性截图 20 张（Edge 14 · 手机 3 · Chrome 3） |
+| [docs/api/pet-shop-api-docs.pdf](docs/api/pet-shop-api-docs.pdf) | 接口文档 PDF（21 路径 / 27 操作，8 页） |
 | [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md) | 5 分钟演示脚本（含可能被问到的问题） |
 | [docs/PPT-OUTLINE.md](docs/PPT-OUTLINE.md) | PPT 10 页大纲 |
 | [docs/DEPLOY-RUNBOOK.md](docs/DEPLOY-RUNBOOK.md) | 部署 Runbook（Render / 公开仓库） |
