@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { getOrders } from '../api/order'
+import { resolveAssetUrl } from '../api/asset'
 
 const router = useRouter()
 
@@ -87,7 +88,10 @@ onMounted(load)
         </div>
 
         <div class="item-body">
-          <span v-for="it in o.items.slice(0, 3)" :key="it.id" class="thumb">🐾</span>
+          <span v-for="it in o.items.slice(0, 3)" :key="it.id" class="thumb">
+            <img v-if="it.product_image" :src="resolveAssetUrl(it.product_image)" :alt="it.product_name" />
+            <template v-else>🐾</template>
+          </span>
           <span v-if="o.items.length > 3" class="more">…共 {{ o.items.length }} 种</span>
         </div>
 
@@ -120,7 +124,8 @@ onMounted(load)
 .no { color: #888; font-size: 13px; }
 
 .item-body { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.thumb { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: #f5f7fa; font-size: 20px; }
+.thumb { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: #f5f7fa; font-size: 20px; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .more { color: #999; font-size: 12px; }
 
 .item-foot { display: flex; align-items: center; justify-content: space-between; }

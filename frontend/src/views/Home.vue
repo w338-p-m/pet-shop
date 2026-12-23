@@ -91,7 +91,10 @@ onMounted(async () => {
 
     <div v-else class="grid">
       <RouterLink v-for="p in products" :key="p.id" :to="'/products/' + p.id" class="card">
-        <div class="thumb">{{ p.emoji || '🐾' }}</div>
+        <div class="thumb">
+          <img v-if="p.mainImage || p.image" :src="p.mainImage || p.image" :alt="p.name" loading="lazy" />
+          <span v-else>{{ p.emoji || '🐾' }}</span>
+        </div>
         <div class="info">
           <h3 class="name">{{ p.name }}</h3>
           <span class="tag">{{ catName(p.categoryId) }}</span>
@@ -122,7 +125,8 @@ onMounted(async () => {
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .card { display: block; overflow: hidden; border: 1px solid #eee; border-radius: 10px; background: #fff; color: inherit; text-decoration: none; transition: box-shadow 0.2s; }
 .card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); }
-.thumb { display: flex; align-items: center; justify-content: center; height: 140px; background: #f5f7fa; font-size: 56px; }
+.thumb { display: flex; align-items: center; justify-content: center; height: 140px; background: #f5f7fa; font-size: 56px; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .info { padding: 12px 14px 16px; }
 .name { margin: 0 0 8px; font-size: 15px; line-height: 1.4; }
 .tag { display: inline-block; padding: 1px 6px; border-radius: 4px; background: #eef3fa; color: #2e5c8a; font-size: 12px; }

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getOrder, cancelOrder } from '../api/order'
 import { toastError } from '../utils/error'
+import { resolveAssetUrl } from '../api/asset'
 
 const route = useRoute()
 const router = useRouter()
@@ -79,6 +80,10 @@ async function cancel() {
       <div class="card">
         <h3>商品明细</h3>
         <div v-for="it in order.items" :key="it.id" class="line">
+          <span class="thumb">
+            <img v-if="it.product_image" :src="resolveAssetUrl(it.product_image)" :alt="it.product_name" />
+            <template v-else>🐾</template>
+          </span>
           <span class="name">{{ it.product_name }}</span>
           <span class="qty">× {{ it.quantity }}</span>
           <span class="price">¥ {{ yuan(it.price) }}</span>
@@ -111,7 +116,9 @@ async function cancel() {
 .addr { color: #555; }
 .remark { color: #999; font-size: 13px; }
 
-.line { display: grid; grid-template-columns: 1fr 80px 100px; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #f0f0f0; font-size: 14px; }
+.line { display: grid; grid-template-columns: 40px 1fr 80px 100px; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #f0f0f0; font-size: 14px; }
+.thumb { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: #f5f7fa; font-size: 20px; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .line:last-of-type { border-bottom: none; }
 .qty { color: #888; }
 .price { text-align: right; }

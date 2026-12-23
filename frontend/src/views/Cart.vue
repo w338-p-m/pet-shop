@@ -62,7 +62,10 @@ function checkout() {
 
         <div v-for="item in cart.items" :key="item.id" class="row">
           <div class="col-goods">
-            <span class="thumb">{{ item.emoji || '🐾' }}</span>
+            <span class="thumb">
+              <img v-if="item.image" :src="item.image" :alt="item.name" />
+              <span v-else>{{ item.emoji || '🐾' }}</span>
+            </span>
             <span class="name">{{ item.name }}</span>
           </div>
           <span class="col-price">¥ {{ item.price.toFixed(2) }}</span>
@@ -115,7 +118,8 @@ function checkout() {
 .head { background: #fafafa; color: #888; font-size: 13px; }
 
 .col-goods { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.thumb { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 8px; background: #f5f7fa; font-size: 26px; flex: none; }
+.thumb { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 8px; background: #f5f7fa; font-size: 26px; flex: none; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .name { font-size: 14px; line-height: 1.4; }
 
 .col-price, .col-sub { font-size: 14px; }

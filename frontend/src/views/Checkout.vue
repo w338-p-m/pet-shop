@@ -78,7 +78,10 @@ async function submit() {
       <div class="goods">
         <h3>商品清单</h3>
         <div v-for="item in cart.items" :key="item.id" class="line">
-          <span class="thumb">{{ item.emoji || '🐾' }}</span>
+          <span class="thumb">
+            <img v-if="item.image" :src="item.image" :alt="item.name" />
+            <span v-else>{{ item.emoji || '🐾' }}</span>
+          </span>
           <span class="name">{{ item.name }}</span>
           <span class="qty">× {{ item.qty }}</span>
           <span class="sub">¥ {{ (item.price * item.qty).toFixed(2) }}</span>
@@ -133,7 +136,8 @@ async function submit() {
 
 .line { display: grid; grid-template-columns: 44px 1fr auto 90px; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #f0f0f0; }
 .line:last-of-type { border-bottom: none; }
-.thumb { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; background: #f5f7fa; font-size: 22px; }
+.thumb { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; background: #f5f7fa; font-size: 22px; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .name { font-size: 14px; }
 .qty { color: #888; font-size: 13px; }
 .sub { text-align: right; font-size: 14px; }

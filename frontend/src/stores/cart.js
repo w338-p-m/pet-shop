@@ -30,6 +30,7 @@ export const useCartStore = defineStore('cart', () => {
         name: product.name,
         price: product.price,
         emoji: product.emoji,
+        image: product.mainImage || product.image || '',
         stock: max,
         qty: Math.min(qty, max),
       })

@@ -48,7 +48,10 @@ function addToCart() {
     <p v-else-if="error" class="hint">{{ error }}</p>
 
     <div v-else class="body">
-      <div class="pic">{{ product.emoji || '🐾' }}</div>
+      <div class="pic">
+        <img v-if="product.mainImage || product.image" :src="product.mainImage || product.image" :alt="product.name" />
+        <span v-else>{{ product.emoji || '🐾' }}</span>
+      </div>
 
       <div class="info">
         <h2 class="name">{{ product.name }}</h2>
@@ -87,7 +90,8 @@ function addToCart() {
 .back { display: inline-block; margin-bottom: 16px; color: #2e5c8a; text-decoration: none; font-size: 14px; }
 .hint { padding: 60px 0; text-align: center; color: #999; }
 .body { display: grid; grid-template-columns: 360px 1fr; gap: 32px; }
-.pic { display: flex; align-items: center; justify-content: center; height: 320px; border-radius: 12px; background: #f5f7fa; font-size: 140px; }
+.pic { display: flex; align-items: center; justify-content: center; height: 320px; border-radius: 12px; background: #f5f7fa; font-size: 140px; overflow: hidden; }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .name { margin: 0 0 8px; font-size: 22px; }
 .subtitle { margin: 0 0 18px; color: #888; font-size: 14px; }
 .price-row { display: flex; align-items: baseline; gap: 14px; }
