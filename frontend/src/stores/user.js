@@ -1,6 +1,10 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { login as apiLogin } from '../api/auth'
+import {
+  getMe,
+  login as apiLogin,
+  updateMe,
+} from '../api/auth'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
@@ -13,6 +17,11 @@ export const useUserStore = defineStore('user', () => {
     user.value = res.user
     localStorage.setItem('token', res.token)
     localStorage.setItem('user', JSON.stringify(res.user))
+  }
+
+  function setUser(nextUser) {
+    user.value = nextUser
+    localStorage.setItem('user', JSON.stringify(nextUser))
   }
 
   async function login(form) {
@@ -28,5 +37,26 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('user')
   }
 
-  return { token, user, isLoggedIn, setSession, login, logout }
+  async function refreshMe() {
+    const current = await getMe()
+    setUser(current)
+    return current
+  }
+
+  async function updateProfile(form) {
+    const updated = await updateMe(form)
+    setUser(updated)
+    return updated
+  }
+
+  return {
+    token,
+    user,
+    isLoggedIn,
+    setSession,
+    login,
+    logout,
+    refreshMe,
+    updateProfile,
+  }
 })

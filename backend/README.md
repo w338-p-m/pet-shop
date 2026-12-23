@@ -57,6 +57,7 @@ python scripts/export_openapi.py
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `GET /api/auth/me`
+- `PATCH /api/auth/me`（修改当前用户昵称、手机号）
 - `GET /api/categories`
 - `GET /api/products`
 - `GET /api/products/{id}`

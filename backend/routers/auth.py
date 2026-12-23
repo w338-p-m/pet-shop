@@ -9,6 +9,7 @@ from models import User
 from schemas.auth import (
     LoginData,
     LoginRequest,
+    ProfileUpdateRequest,
     RegisterRequest,
     UserOut,
 )
@@ -92,5 +93,36 @@ def get_me(current_user: User = Depends(get_current_user)):
     return {
         "code": 0,
         "message": "success",
+        "data": current_user,
+    }
+
+
+@router.patch("/me", response_model=ApiResponse[UserOut])
+def update_me(
+    payload: ProfileUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Update only the current user's editable profile fields."""
+
+    updates = payload.model_dump(exclude_unset=True)
+    if not updates:
+        raise HTTPException(status_code=422, detail="没有需要修改的资料")
+
+    if "nickname" in updates:
+        nickname = (updates["nickname"] or "").strip()
+        if not nickname:
+            raise HTTPException(status_code=422, detail="昵称不能为空")
+        current_user.nickname = nickname
+    if "phone" in updates:
+        current_user.phone = updates["phone"]
+    if "avatar" in updates:
+        current_user.avatar = updates["avatar"]
+
+    db.commit()
+    db.refresh(current_user)
+    return {
+        "code": 0,
+        "message": "资料已更新",
         "data": current_user,
     }

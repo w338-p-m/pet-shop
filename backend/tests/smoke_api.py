@@ -226,6 +226,29 @@ def main() -> None:
         "JWT resolves the current user",
     )
 
+    status, updated_profile = request(
+        "PATCH",
+        "/api/auth/me",
+        {"nickname": "Updated Smoke User", "phone": "13900139000"},
+        token=user_token,
+    )
+    check(
+        status == 200
+        and updated_profile["data"]["nickname"] == "Updated Smoke User"
+        and updated_profile["data"]["phone"] == "13900139000",
+        "user updates own profile",
+    )
+    status, forbidden_role_update = request(
+        "PATCH",
+        "/api/auth/me",
+        {"role": "admin"},
+        token=user_token,
+    )
+    check(
+        status == 422 and forbidden_role_update.get("code") == 422,
+        "profile update rejects protected role fields",
+    )
+
     status, unauthenticated = request("GET", "/api/cart")
     check(status == 401, "cart requires login")
 

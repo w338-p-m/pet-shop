@@ -9,6 +9,7 @@ import Checkout from '../views/Checkout.vue'
 import OrderDetail from '../views/OrderDetail.vue'
 import Orders from '../views/Orders.vue'
 import Pay from '../views/Pay.vue'
+import Profile from '../views/Profile.vue'
 // 后台（C 加的）
 import { adminRoutes, setupAdminGuard } from './admin'
 import { useUserStore } from '../stores/user'
@@ -22,6 +23,7 @@ const routes = [
   { path: '/orders/:id', name: 'order', component: OrderDetail, meta: { requiresAuth: true } },
   { path: '/orders/:id/pay', name: 'pay', component: Pay, meta: { requiresAuth: true } },
   { path: '/login', name: 'login', component: Login },
+  { path: '/profile', name: 'profile', component: Profile, meta: { requiresAuth: true } },
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFound },
   // 后台路由：/admin/login + /admin（布局）→ products / orders / users / stats
   ...adminRoutes,

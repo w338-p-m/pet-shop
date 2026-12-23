@@ -28,6 +28,14 @@ class UserOut(BaseModel):
     avatar: str | None = None
 
 
+class ProfileUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nickname: str | None = Field(default=None, min_length=1, max_length=50)
+    phone: str | None = Field(default=None, max_length=20)
+    avatar: str | None = Field(default=None, max_length=255)
+
+
 class LoginData(BaseModel):
     token: str
     user: UserOut

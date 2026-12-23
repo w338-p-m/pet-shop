@@ -38,7 +38,7 @@ function logout() {
         <RouterLink v-if="store.isLoggedIn" to="/orders">我的订单</RouterLink>
         <RouterLink v-if="!store.isLoggedIn" to="/login">登录</RouterLink>
         <template v-else>
-          <span class="user">{{ nickname }}</span>
+          <RouterLink to="/profile" class="user">{{ nickname }}</RouterLink>
           <a class="logout" href="javascript:;" @click="logout">退出</a>
         </template>
       </nav>

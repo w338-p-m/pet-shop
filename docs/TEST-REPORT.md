@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 | --- | --- |
-| 被测版本 | `main` @ `014fac7`（2026-12-21） |
+| 被测版本 | 交付候选分支 `2026-12-23` |
 | 测试负责人 | C（后台 · 质量） |
 | 测试环境 | Windows 11 · Python 3.11.9 · Node 26.13.1 · FastAPI 0.165 · SQLAlchemy 2.1 · SQLite |
 | 运行方式 | 后端 `uvicorn main:app --port 8000`；前端 `npm run dev`（5175，代理 `/api`） |
@@ -19,8 +19,10 @@
 
 | 类型 | 工具 / 位置 | 数量 | 结果 |
 | --- | --- | --- | --- |
-| 后端集成测试 | `backend/tests/smoke_api.py` | **66 项** | ✅ 全部通过 |
+| 后端集成测试 | `backend/tests/smoke_api.py` | **68 项** | ✅ 全部通过 |
 | 订单状态机单元测试 | `backend/tests/order_state_test.py` | 3 项 | ✅ 通过 |
+| 性能、索引和 N+1 检查 | `backend/tests/query_performance_test.py` | 1 项综合检查 | ✅ 通过 |
+| 上传与 CORS 安全检查 | `backend/tests/security_test.py` | 11 项 | ✅ 通过 |
 | 前端构建 | `npm run build` | 1700+ 模块 | ✅ 通过 |
 | 接口契约 | `docs/api/pet-shop-openapi.json`（OpenAPI 3.0） | 23 个操作 | 已随代码更新 |
 | 冒烟测试集 | `docs/api/smoke.postman_collection.json` | 23 请求 / 55 断言 | 已随代码更新（部分断言按新版接口调整） |
@@ -74,8 +76,8 @@
 
 - 核心链路「注册 → 浏览 → 详情 → 加购 → 下单 → 支付 → 后台发货」**全部通过**。
 - 越权 / 未登录 / 非法状态 / 库存边界等异常路径均有自动化覆盖。
-- 已知未实现（P0 以外或分工归属他人）：个人中心改昵称、图片上传、自动化 UI 测试。
-- 建议发布版本：`main` @ `014fac7`。
+- 已知未实现（P0 以外）：自动化 UI 测试；真实 Render 部署需平台账号授权。
+- 建议发布版本：`feat-backend-performance` 合并到 `main` 后冻结。
 
 ---
 
@@ -88,4 +90,6 @@ python -m uvicorn main:app --port 8000
 # 2) 另一个终端
 python tests/smoke_api.py
 python -m unittest tests/order_state_test.py
+python tests/query_performance_test.py
+python tests/security_test.py
 ```

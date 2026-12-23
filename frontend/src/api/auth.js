@@ -21,3 +21,13 @@ export async function register({ username, password, nickname }) {
   const { data } = await request.post('/auth/register', { username, password, nickname })
   return data.data
 }
+
+export async function getMe() {
+  const { data } = await request.get('/auth/me')
+  return data.data
+}
+
+export async function updateMe(form) {
+  const { data } = await request.patch('/auth/me', form)
+  return data.data
+}
