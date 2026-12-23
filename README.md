@@ -173,6 +173,9 @@ MIT
 | [docs/screenshots/](docs/screenshots/) | 三端兼容性截图 20 张（Edge 14 · 手机 3 · Chrome 3） |
 | [docs/api/pet-shop-api-docs.pdf](docs/api/pet-shop-api-docs.pdf) | 接口文档 PDF（21 路径 / 27 操作，8 页） |
 | [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md) | 5 分钟演示脚本（含可能被问到的问题） |
+| [docs/VIDEO-SCRIPT.md](docs/VIDEO-SCRIPT.md) | **演示视频脚本**（16 段分镜 · 口播 · 字幕 · PPT 对应页） |
+| [docs/VIDEO-SCRIPT-口播稿.txt](docs/VIDEO-SCRIPT-口播稿.txt) | 演示视频纯口播稿（提词器版） |
+| [docs/宠物商店-演示视频PPT.pptx](docs/宠物商店-演示视频PPT.pptx) | **演示视频版 PPT · 16 页**（开发过程时间线 + 功能演示 + 讲者备注） |
 | [docs/PPT-OUTLINE.md](docs/PPT-OUTLINE.md) | PPT 10 页大纲 |
 | [docs/DEPLOY-RUNBOOK.md](docs/DEPLOY-RUNBOOK.md) | 部署 Runbook（Render / 公开仓库） |
 | [docs/协作约定.md](docs/协作约定.md) | 分支 / 目录归属 / 合并注意 |
