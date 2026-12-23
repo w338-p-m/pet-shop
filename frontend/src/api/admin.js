@@ -113,3 +113,13 @@ export async function listUsers({ page = 1, size = 10, keyword, role } = {}) {
   })
   return data.data
 }
+
+// ---------------------------------------------------------------------------
+// 图片上传（A 的接口：POST /api/upload，multipart 字段名 file，仅 admin，≤2MB）
+// 返回 data.url（/uploads/xxx.png）
+export async function uploadImage(file) {
+  const fd = new FormData()
+  fd.append('file', file)
+  const { data } = await request.post('/upload', fd)
+  return data.data.url
+}

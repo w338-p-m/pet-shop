@@ -15,7 +15,8 @@ import {
   ElSwitch,
 } from 'element-plus'
 import { computed, reactive, ref, watch } from 'vue'
-import { createProduct, updateProduct } from '../../api/admin'
+import { createProduct, updateProduct, uploadImage } from '../../api/admin'
+import { resolveAssetUrl } from '../../api/asset'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -33,6 +34,8 @@ const isEdit = computed(() => !!props.product)
 const title = computed(() => (isEdit.value ? '编辑商品' : '新增商品'))
 const saving = ref(false)
 const formRef = ref()
+const fileInput = ref()
+const uploading = ref(false)
 
 const EMPTY = {
   name: '',
@@ -45,6 +48,31 @@ const EMPTY = {
   mainImage: '',
 }
 const form = reactive({ ...EMPTY })
+const previewUrl = computed(() => (form.mainImage ? resolveAssetUrl(form.mainImage) : ''))
+
+function pickImage() {
+  fileInput.value?.click()
+}
+
+async function onFileChange(e) {
+  const file = e.target.files && e.target.files[0]
+  if (!file) return
+  if (file.size > 2 * 1024 * 1024) {
+    ElMessage.error('图片不能超过 2 MB')
+    e.target.value = ''
+    return
+  }
+  uploading.value = true
+  try {
+    form.mainImage = await uploadImage(file)
+    ElMessage.success('上传成功')
+  } catch (err) {
+    ElMessage.error('上传失败：' + (err?.response?.data?.message || err.message))
+  } finally {
+    uploading.value = false
+    e.target.value = ''
+  }
+}
 
 const rules = {
   name: [{ required: true, message: '请输入商品名称', trigger: 'blur' }],
@@ -123,8 +151,16 @@ async function submit() {
       <el-form-item label="上架" prop="status">
         <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
       </el-form-item>
-      <el-form-item label="图片地址" prop="mainImage">
-        <el-input v-model="form.mainImage" maxlength="255" placeholder="选填，main_image 路径" />
+      <el-form-item label="商品图片" prop="mainImage">
+        <div class="img-field">
+          <div class="img-row">
+            <el-input v-model="form.mainImage" maxlength="255" placeholder="图片 URL，或点右侧上传" />
+            <el-button :loading="uploading" @click="pickImage">上传图片</el-button>
+            <input ref="fileInput" hidden type="file" accept="image/jpeg,image/png,image/webp" @change="onFileChange" />
+          </div>
+          <img v-if="previewUrl" :src="previewUrl" alt="预览" class="img-preview" />
+          <p class="img-tip">支持 JPG / PNG / WebP，≤ 2 MB</p>
+        </div>
       </el-form-item>
       <el-form-item label="描述" prop="description">
         <el-input v-model="form.description" type="textarea" :rows="3" placeholder="选填" />
@@ -139,3 +175,10 @@ async function submit() {
     </template>
   </el-dialog>
 </template>
+
+<style scoped>
+.img-field { width: 100%; }
+.img-row { display: flex; gap: 8px; }
+.img-preview { display: block; width: 96px; height: 96px; margin-top: 8px; object-fit: cover; border: 1px solid #eee; border-radius: 6px; }
+.img-tip { margin: 6px 0 0; color: #bbb; font-size: 12px; line-height: 1.4; }
+</style>
