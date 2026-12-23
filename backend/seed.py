@@ -8,6 +8,14 @@ from security import hash_password
 
 
 PRODUCT_IMAGE = "/static/products/product-placeholder.svg"
+PRODUCT_IMAGE_DIR = "/static/products"
+
+
+def seed_product_image(index: int) -> str:
+    """商品 1–19 的实拍图（B 后台上传；来源/许可见 docs/IMAGE-CREDITS.md）。"""
+    if 1 <= index <= 19:
+        return f"{PRODUCT_IMAGE_DIR}/product-{index:02d}.jpg"
+    return PRODUCT_IMAGE
 
 CATEGORY_SEED = [
     {"id": 1, "name": "猫咪", "sort": 1, "icon": "cat"},
@@ -87,12 +95,12 @@ def init_database() -> None:
                     price=price,
                     stock=stock,
                     sales=sales,
-                    main_image=PRODUCT_IMAGE,
+                    main_image=seed_product_image(index),
                     description=description,
                     status=status,
                     created_at=created_at,
                 )
-                for (
+                for index, (
                     product_id,
                     category_id,
                     name,
@@ -102,7 +110,7 @@ def init_database() -> None:
                     sales,
                     description,
                     status,
-                ) in PRODUCT_SEED
+                ) in enumerate(PRODUCT_SEED, start=1)
             )
             db.commit()
 

@@ -180,3 +180,4 @@ MIT
 | [docs/DEPLOY-RUNBOOK.md](docs/DEPLOY-RUNBOOK.md) | 部署 Runbook（Render / 公开仓库） |
 | [docs/协作约定.md](docs/协作约定.md) | 分支 / 目录归属 / 合并注意 |
 | [docs/api/pet-shop-openapi.json](docs/api/pet-shop-openapi.json) | 接口契约（OpenAPI 3.0） |
+| [docs/IMAGE-CREDITS.md](docs/IMAGE-CREDITS.md) | 商品图片版权说明（Wikimedia Commons 来源 / 作者 / 许可） |
