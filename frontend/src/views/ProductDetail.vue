@@ -99,4 +99,10 @@ function addToCart() {
 .low-tip { margin-left: 8px; padding: 1px 8px; border-radius: 4px; background: #fff1f0; font-size: 12px; }
 .buy-row { display: flex; align-items: center; gap: 16px; margin: 22px 0; }
 .desc { margin: 0; padding-top: 18px; border-top: 1px solid #f0f0f0; color: #555; font-size: 14px; line-height: 1.8; }
+
+@media (max-width: 800px) {
+  .body { grid-template-columns: 1fr; gap: 18px; }
+  .pic { height: 220px; font-size: 96px; }
+  .buy-row { flex-wrap: wrap; }
+}
 </style>

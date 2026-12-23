@@ -57,7 +57,19 @@ onMounted(load)
       </button>
     </div>
 
-    <p v-if="loading" class="hint">加载中…</p>
+    <div v-if="loading" class="list">
+      <el-skeleton
+        v-for="i in 3"
+        :key="i"
+        animated
+        style="padding: 18px; border: 1px solid #f0f0f0; border-radius: 10px"
+      >
+        <template #template>
+          <el-skeleton-item variant="text" style="width: 35%" />
+          <el-skeleton-item variant="text" style="width: 60%; margin-top: 12px" />
+        </template>
+      </el-skeleton>
+    </div>
 
     <div v-else-if="orders.length === 0" class="empty">
       <p class="empty-emoji">📦</p>

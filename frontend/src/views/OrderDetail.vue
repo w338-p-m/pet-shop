@@ -42,6 +42,7 @@ async function load(id) {
 watch(() => route.params.id, (id) => load(id), { immediate: true })
 
 async function cancel() {
+  if (cancelling.value) return
   cancelling.value = true
   try {
     order.value = await cancelOrder(order.value.id)

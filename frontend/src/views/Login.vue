@@ -33,6 +33,7 @@ function toggleMode() {
 }
 
 async function submit() {
+  if (loading.value) return
   if (!formRef.value) return
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return

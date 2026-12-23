@@ -4,6 +4,7 @@ import Home from '../views/Home.vue'
 import ProductDetail from '../views/ProductDetail.vue'
 import Cart from '../views/Cart.vue'
 import Login from '../views/Login.vue'
+import NotFound from '../views/NotFound.vue'
 import Checkout from '../views/Checkout.vue'
 import OrderDetail from '../views/OrderDetail.vue'
 import Orders from '../views/Orders.vue'
@@ -21,7 +22,7 @@ const routes = [
   { path: '/orders/:id', name: 'order', component: OrderDetail, meta: { requiresAuth: true } },
   { path: '/orders/:id/pay', name: 'pay', component: Pay, meta: { requiresAuth: true } },
   { path: '/login', name: 'login', component: Login },
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFound },
   // 后台路由：/admin/login + /admin（布局）→ products / orders / users / stats
   ...adminRoutes,
 ]
@@ -29,6 +30,9 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior() {
+    return { top: 0 }
+  },
 })
 
 router.beforeEach((to) => {

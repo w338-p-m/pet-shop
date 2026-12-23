@@ -78,4 +78,10 @@ function logout() {
   text-align: center;
 }
 .content { padding: 24px; }
+
+@media (max-width: 640px) {
+  .nav { padding: 12px 14px; flex-wrap: wrap; gap: 8px; }
+  .links { gap: 10px; font-size: 14px; flex-wrap: wrap; }
+  .content { padding: 14px; }
+}
 </style>
