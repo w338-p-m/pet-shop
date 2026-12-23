@@ -4,6 +4,16 @@
 
 > 课程项目 · 三人小组 · 2026 年秋季学期
 
+## 线上地址（Render，2026-12-23 上线）
+
+| 服务 | 地址 |
+| --- | --- |
+| 前端（Static Site） | https://pet-shopet-shop-web.onrender.com |
+| 后端（Web Service） | https://pet-shop-api-x13a.onrender.com（健康检查 `/api/health`，接口文档 `/docs`） |
+| 数据库 | Render Postgres `pet-shop-db`（Singapore，免费版 2027-01-22 到期） |
+
+> Render 免费实例闲置约 15 分钟会休眠，首次访问可能要等 30–50 秒。
+
 ## 当前进度（2026-12-23）
 
 | 模块 | 状态 | 说明 |
@@ -22,7 +32,7 @@
 | 管理端 · 用户管理 | ✅ 已完成 | 只读列表，关键词/角色筛选，分页 |
 | 管理端 · 统计 | ✅ 已完成 | 商品数/在售/订单/待发货/销售额/用户数（用现有列表接口汇总） |
 | 接口测试 | ✅ 68 项集成 + 3 项状态机 + 11 项安全 + 性能检查 | `backend/tests/` |
-| 部署 | 🚧 配置已就绪 | `render.yaml` + `DEPLOYMENT.md`，尚未实际上线 |
+| 部署 | ✅ 已上线（Render 免费版） | 前端 https://pet-shopet-shop-web.onrender.com · 后端 https://pet-shop-api-x13a.onrender.com/api |
 
 ## 技术栈
 
@@ -146,7 +156,7 @@ python backend/tests/security_test.py
 ## 已知限制
 
 - 暂无自动化前端测试
-- 真实 Render 公网环境仍需账号授权后部署
+- Render 免费实例闲置会休眠（首次访问慢）；上传的图片在重新部署后会丢失
 - Render 免费 Web 的文件系统是临时的，上传图片需在演示前重新上传
 
 ## License
