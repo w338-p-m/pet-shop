@@ -94,3 +94,12 @@ VITE_USE_MOCK=false
 - `.env`、数据库连接串、密码和 token 不得提交到 Git。
 - `ALLOWED_ORIGINS` 只填写实际前端域名。
 - 默认管理员和演示账号密码只用于课程演示，不应视为生产安全配置。
+
+## 前端部署（Vercel）与 SPA 回退
+
+1. Vercel 新建项目 → Root Directory 选 `frontend`；
+2. Build Command `npm run build`，Output Directory `dist`；
+3. 环境变量：`VITE_API_BASE=https://你的后端域名/api`、`VITE_USE_MOCK=false`；
+4. 仓库已带 `frontend/vercel.json`，把所有非静态文件路径回退到 `/index.html`——
+   否则刷新 `/cart`、`/products/1` 这类前端路由会 404；
+5. 部署完成后把 Vercel 域名填进后端 `ALLOWED_ORIGINS`，重新部署后端。
