@@ -64,7 +64,7 @@ async function submit() {
 
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @keyup.enter="submit">
         <el-form-item label="用户名" prop="username">
-          <el-input v-model="form.username" placeholder="admin 或任意用户名" />
+          <el-input v-model="form.username" placeholder="如 user1 或 admin" />
         </el-form-item>
 
         <el-form-item v-if="mode === 'register'" label="昵称" prop="nickname">
@@ -87,7 +87,7 @@ async function submit() {
         </el-link>
       </div>
 
-      <p class="tip">测试账号：admin / 123456　或任意用户名 / 123456</p>
+      <p class="tip">测试账号：admin / secret123　user1 / pass123　demo / 123456</p>
     </el-card>
   </div>
 </template>

@@ -26,15 +26,19 @@ request.interceptors.response.use(
     const status = err.response?.status
     const msg = errorMessage(err)
 
-    if (status === 401) {
+    const url = err.config?.url || ''
+    const isLoginRequest = url.includes('/auth/login') || url.includes('/auth/register')
+
+    if (status === 401 && !isLoginRequest) {
+      // 登录态失效：清 token 并回登录页
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-      // 已经在登录页就别再弹一次
       if (!location.pathname.startsWith('/login')) {
         ElMessage.warning('登录已过期，请重新登录')
         location.href = `/login?redirect=${encodeURIComponent(location.pathname + location.search)}`
       }
     } else if (!err.config?.silent) {
+      // 登录/注册本身的 401 是“账号密码不对”，要正常提示
       ElMessage.error(msg)
     }
 
